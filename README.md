@@ -39,6 +39,7 @@ On GitHub, go to **Actions → Update games and publish site → Run workflow**.
 - If the majority pick ties its game, that leg counts as a push and doesn't bust the slip.
 - A tied vote between friends keeps that game off the slip until someone breaks the tie.
 - **Spread weeks:** Keegan can switch any week from **Straight up** to **Against the spread** with the switch above the games, up until that week's first kickoff. In a spread week every pick, slip leg and leaderboard result is graded against the line, and landing right on the number is a push. Lines come from ESPN with the daily update and freeze when each game locks for voting. A game with no line grades straight up. The switch needs the `settings` rule in `firestore.rules` pasted into Firebase.
+- **Underdog limit weeks:** `DOG_LIMIT` in `index.html` caps how many underdogs (+ money teams by moneyline; the team getting points if there's no moneyline) each person can pick in a week, counting the games from Sunday's lock on. Week 12 of 2026 is set to 3.
 - **Signing in:** tap your name. The first time, you create a 4-digit PIN; after that, you enter it on any new device. Each device remembers who you are. Only these 10 names exist; nobody can create other profiles.
 - **Resetting a PIN:** in Firebase, open **Firestore Database → Data → pins** and delete that person's document (e.g. `zach`). They'll make a new PIN next time they sign in.
 - **Changing the crew:** the names are listed in `index.html` (`ROSTER`) and `firestore.rules` (`roster()`); both need updating.

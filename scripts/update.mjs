@@ -77,6 +77,16 @@ function homeLine(c, h, a) {
   return null;
 }
 
+// Moneylines as numbers, e.g. { away: 150, home: -180 }. null if ESPN has none.
+function moneyLines(c) {
+  const o = (c.odds || [])[0];
+  if (!o) return null;
+  const num = (v) => { if (v == null || v === "") return null; if (/^even$/i.test(String(v).trim())) return 100; const n = Number(String(v).replace(/[^0-9.+-]/g, "")); return Number.isFinite(n) && n !== 0 ? n : null; };
+  const pick = (side) => num(o[`${side}TeamOdds`]?.moneyLine) ?? num(o.moneyline?.[side]?.close?.odds) ?? num(o.moneyline?.[side]?.open?.odds);
+  const away = pick("away"), home = pick("home");
+  return away != null && home != null ? { away, home } : null;
+}
+
 function toGame(ev, weekNo) {
   const c = ev.competitions?.[0];
   if (!c) return null;
@@ -92,9 +102,11 @@ function toGame(ev, weekNo) {
     home: h,
     kickoff: new Date(c.date || ev.date).toISOString(),
     spread: homeLine(c, h, a),
+    ml: moneyLines(c),
     status: st.completed ? "final" : st.name === "STATUS_POSTPONED" || st.name === "STATUS_CANCELED" ? "off" : "scheduled",
   };
   if (g.spread == null) delete g.spread;
+  if (g.ml == null) delete g.ml;
   if (g.status === "final") g.score = { away: Number(away.score) || 0, home: Number(home.score) || 0 };
   if (g.status === "final") g.winner = home.winner ? "home" : away.winner ? "away" : g.score.home > g.score.away ? "home" : g.score.away > g.score.home ? "away" : "tie";
   return { game: g, records: { [h]: home.records?.[0]?.summary, [a]: away.records?.[0]?.summary } };
@@ -220,6 +232,7 @@ for (const [t, w] of targets.values()) {
     for (const g of wk.games) {
       const o = old.get(g.id);
       if (o && o.spread != null && (g.spread == null || now >= locks.get(g.id))) g.spread = o.spread;
+      if (o && o.ml && (!g.ml || now >= locks.get(g.id))) g.ml = o.ml;
     }
     const entry = { week: wk.week, ...(wk.label ? { label: wk.label } : {}), games: wk.games };
     if (i >= 0) games.weeks[i] = entry; else games.weeks.push(entry);
