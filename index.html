@@ -413,7 +413,7 @@ function helmet(ab,flip){
   return svg;
 }
 // Bump this whenever index.html changes; open copies of the site notice and reload themselves.
-const APP_VERSION="2026-11-29-dogs";
+const APP_VERSION="2026-11-29-dogs2";
 const $=id=>document.getElementById(id);
 const S={weeks:{},votes:{},teams:null,uid:null,owner:false,week:null,canVote:true,profiles:{},open:new Set(),ats:{},season:null};
 let db=null,user=null,toastT;
@@ -487,7 +487,7 @@ function renderMode(){
   let msg=ats?"Every game this week is picked against the spread. Lines lock when voting locks.":"Pick the winner. Lines are shown for reference.";
   if(ats&&noLine)msg+=" "+noLine+" game"+(noLine===1?" has":"s have")+" no line yet; "+(noLine===1?"it shows":"they show")+" up with the daily update, and a game with no line grades straight up.";
   if(!canSet)msg+=weekStarted(w)?" Set for the week.":S.uid==="keegan"?"":" Keegan sets this before the first kickoff.";
-  box.append(el("small",null,msg));
+  if(!dogLimit(S.week))box.append(el("small",null,msg));
   const lim=dogLimit(S.week);
   if(lim){const d=el("div","dogs");
     d.append(el("b",null,"Underdog week. "),"Instead of the normal pick'em, pick up to "+lim+" underdogs (+ money teams) from Sunday's games on. Favorites can't be picked. The "+lim+" most-picked underdogs make the parlay; if there's a tie for a spot, the smaller underdog gets it. These games don't count toward the leaderboard. ");
