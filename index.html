@@ -412,6 +412,8 @@ function helmet(ab,flip){
    `<rect x="83" y="90" width="9" height="7" rx="1.8" fill="${mask}" stroke="${ink}" stroke-width="1.8"/>`;
   return svg;
 }
+// Bump this whenever index.html changes; open copies of the site notice and reload themselves.
+const APP_VERSION="2026-11-29-dogs";
 const $=id=>document.getElementById(id);
 const S={weeks:{},votes:{},teams:null,uid:null,owner:false,week:null,canVote:true,profiles:{},open:new Set(),ats:{},season:null};
 let db=null,user=null,toastT;
@@ -438,7 +440,8 @@ const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=
 
 function tally(wk,g){
   const r={away:[],home:[]};
-  for(const [uid,v] of Object.entries(S.votes)){const s=v.picks&&v.picks[wk]&&v.picks[wk][g.id];if(s==="away"||s==="home")r[s].push(uid)}
+  const dg=dogGame(wk,g);
+  for(const [uid,v] of Object.entries(S.votes)){const s=v.picks&&v.picks[wk]&&v.picks[wk][g.id];if((s==="away"||s==="home")&&(!dg||isDog(g,s)))r[s].push(uid)}
   const a=r.away.length,h=r.home.length;
   r.lead=a>h?"away":h>a?"home":(a?"tie":null);r.total=a+h;return r;
 }
@@ -454,9 +457,12 @@ function resultOf(wk,g){
   if(isAts(wk)&&g.spread!=null&&g.score){const m=g.score.home-g.score.away+g.spread;return m>0?"home":m<0?"away":"tie"}
   return g.winner;
 }
-// Underdog limit weeks ("season-week": max + money picks). Counts only the games on the slip (Sunday on).
-const DOG_LIMIT={"2026-12":3};
-const dogLimit=wk=>DOG_LIMIT[atsKey(wk)]||0;
+// Underdog weeks ("season-week": number of picks). For the games from Sunday's lock on, the normal pick'em is off:
+// each person picks up to that many underdogs (+ money), the most-picked underdogs make the slip,
+// and those games don't count toward the leaderboard.
+const DOG_WEEKS={"2026-12":3};
+const dogLimit=wk=>DOG_WEEKS[atsKey(wk)]||0;
+const dogGame=(wk,g)=>!!(g.onSlip&&dogLimit(wk));
 const mlFor=(g,side)=>g.ml&&g.ml[side]!=null?g.ml[side]:null;
 const fmtMl=n=>n==null?"":(n>0?"+":"\u2212")+Math.abs(n);
 function isDog(g,side){const m=mlFor(g,side);if(m!=null)return m>0;const l=lineFor(g,side);return l!=null&&l>0}
@@ -483,8 +489,9 @@ function renderMode(){
   if(!canSet)msg+=weekStarted(w)?" Set for the week.":S.uid==="keegan"?"":" Keegan sets this before the first kickoff.";
   box.append(el("small",null,msg));
   const lim=dogLimit(S.week);
-  if(lim){const d=el("div","dogs");d.append("Underdog week: each person can pick up to "+lim+" underdogs (+ money teams) from Sunday on. ");
-    if(hasProfile()){const n=dogCount(S.uid,S.week);d.append("You've used ",el("b",null,n+" of "+lim),n>lim?". Drop "+(n-lim)+" to get back under the limit.":".")}
+  if(lim){const d=el("div","dogs");
+    d.append(el("b",null,"Underdog week. "),"Instead of the normal pick'em, pick up to "+lim+" underdogs (+ money teams) from Sunday's games on. Favorites can't be picked. The "+lim+" most-picked underdogs make the parlay; if there's a tie for a spot, the smaller underdog gets it. These games don't count toward the leaderboard. ");
+    if(hasProfile()){const n=dogCount(S.uid,S.week);d.append("Your underdogs: ",el("b",null,n+" of "+lim),n>lim?". Drop "+(n-lim)+"; only "+lim+" can count.":".")}
     box.append(d)}
 }
 async function setAts(wk,on){
@@ -528,7 +535,7 @@ function renderBoard(){
   const games=[...w.games].sort((a,b)=>Date.parse(a.kickoff)-Date.parse(b.kickoff));
   const mine=(S.uid&&S.votes[S.uid]&&S.votes[S.uid].picks&&S.votes[S.uid].picks[S.week])||{};
   const T=S.teams&&S.teams.teams;
-  let curDay=null,grid=null;
+  let curDay=null,grid=null;const dogSlipIds=new Set(dogLimit(S.week)?(slipFor(S.week)||{legs:[]}).legs.map(x=>x.g.id):[]);
   for(const g of games){
     const d=fmtDay(g.kickoff);
     if(d!==curDay){curDay=d;board.append(el("div","day",d));grid=el("div","games");board.append(grid)}
@@ -548,15 +555,17 @@ function renderBoard(){
       if(t.lead===s)b.classList.add("lead");
       if(res===s)b.classList.add("won");
       if((res==="away"||res==="home")&&res!==s)b.classList.add("lost");
-      b.disabled=lk||!S.canVote;
+      const favOut=lim&&!isDog(g,s);
+      b.disabled=lk||!S.canVote||favOut;if(favOut)b.classList.add("capped");
       const ln=lineFor(g,s);
       b.setAttribute("aria-label",tname(ab)+(ln!=null?" "+fmtLine(ln):"")+", "+n+" vote"+(n===1?"":"s")+(mine[g.id]===s?", your pick":""));
       const top=el("span","top");top.append(el("span","ha",s==="away"?"Away":"Home"));
       if(res===s)top.append(el("span","tag res",ats&&g.spread!=null?"Covered":"Won"));
-      else if(t.lead===s)top.append(el("span","tag maj","Majority"));
+      else if(t.lead===s&&!lim)top.append(el("span","tag maj","Majority"));
+      else if(t.lead===s&&lim&&dogSlipIds.has(g.id))top.append(el("span","tag maj","On the slip"));
       else if(mine[g.id]===s)top.append(el("span","tag","Your pick"));
-      else if(lim&&isDog(g,s))top.append(el("span","tag dog","Dog"));
-      if(lim&&isDog(g,s)&&capped&&!lk)b.classList.add("capped");
+      if(lim&&isDog(g,s)&&res!==s&&!(t.lead===s&&dogSlipIds.has(g.id))&&mine[g.id]!==s)top.append(el("span","tag dog","Dog"));
+      if(lim&&isDog(g,s)&&capped&&!lk&&mine[g.id]!==s)b.classList.add("capped");
       b.append(top,helmet(ab,s==="home"),el("span","ab",ab),el("span","nm",nick(ab)));
       if(ln!=null)b.append(el("span","ln"+(ats?" ats":""),fmtLine(ln)));else if(ats&&g.status!=="final")b.append(el("span","ln","No line"));
       const ml=mlFor(g,s);if(ml!=null)b.append(el("span","ml","ML "+fmtMl(ml)));
@@ -582,12 +591,20 @@ function slipFor(n){
   const games=[...w.games].sort((a,b)=>Date.parse(a.kickoff)-Date.parse(b.kickoff));
   const on=games.filter(g=>g.onSlip&&g.status!=="off"),early=games.filter(g=>!g.onSlip);
   const legs=[],ties=[],open=[];let won=0,lost=0,pushes=0;
-  for(const g of on){const t=tally(n,g);
+  const lim=dogLimit(n),cut=[];
+  if(lim){
+    const c=on.map(g=>({g,t:tally(n,g)})).filter(x=>x.t.lead==="away"||x.t.lead==="home")
+      .sort((a,b)=>b.t[b.t.lead].length-a.t[a.t.lead].length||(mlFor(a.g,a.t.lead)??lineFor(a.g,a.t.lead)??0)-(mlFor(b.g,b.t.lead)??lineFor(b.g,b.t.lead)??0)||Date.parse(a.g.kickoff)-Date.parse(b.g.kickoff));
+    for(const [i,{g,t}] of c.entries()){if(i>=lim){cut.push({g,t});continue}
+      const r=resultOf(n,g);const st=r?(r==="tie"?"p":r===t.lead?"w":"l"):"";if(st==="w")won++;if(st==="l")lost++;if(st==="p")pushes++;legs.push({g,t,st})}
+    for(const g of on)if(!tally(n,g).total)open.push(g);
+  }
+  else for(const g of on){const t=tally(n,g);
     if(t.lead==="away"||t.lead==="home"){const r=resultOf(n,g);const st=r?(r==="tie"?"p":r===t.lead?"w":"l"):"";if(st==="w")won++;if(st==="l")lost++;if(st==="p")pushes++;legs.push({g,t,st})}
     else if(t.lead==="tie")ties.push({g,t});else open.push(g)}
   const isLocked=Date.now()>=w.lock,allDone=legs.length&&legs.every(x=>x.st);
   const state=!legs.length?(isLocked?"none":"empty"):lost?"bust":(isLocked&&allDone&&won)?"cash":isLocked?"locked":"open";
-  return {w,games,on,early,legs,ties,open,won,lost,pushes,isLocked,state,ats:isAts(n)};
+  return {w,games,on,early,legs,ties,open,cut,won,lost,pushes,isLocked,state,ats:isAts(n),dogs:lim};
 }
 function slipStatus(sl){
   if(!sl)return["","Waiting on the schedule"];
@@ -599,7 +616,7 @@ function slipStatus(sl){
 }
 function legRow(team,opp,g,label,cls,votes,line){
   const li=el("li",cls||null);const sw=el("span","sw",team);tvars(sw,team);
-  const pk=el("span","pk",tname(team)+(line!=null?" "+fmtLine(line):""));pk.append(el("small",null,(team===g.away?"at ":"vs ")+opp+" · "+new Date(g.kickoff).toLocaleDateString([], {weekday:"short"})+" "+fmtTime(g.kickoff)));
+  const pk=el("span","pk",tname(team)+(line!=null&&line!==""?" "+(typeof line==="number"?fmtLine(line):line):""));pk.append(el("small",null,(team===g.away?"at ":"vs ")+opp+" · "+new Date(g.kickoff).toLocaleDateString([], {weekday:"short"})+" "+fmtTime(g.kickoff)));
   const vt=el("span","vt",votes);vt.append(el("i",null,label));li.append(sw,pk,vt);return li;
 }
 function renderSlip(){
@@ -612,18 +629,20 @@ function renderSlip(){
   const ul=el("ul","legs");
   if(sl){
     for(const {g,t,st} of sl.legs){const team=g[t.lead],opp=t.lead==="away"?g.home:g.away;
-      ul.append(legRow(team,opp,g,st==="w"?"Hit":st==="l"?"Miss":st==="p"?"Push":sl.isLocked?"Locked":"Votes",st||null,t[t.lead].length+"–"+t[t.lead==="away"?"home":"away"].length,sl.ats?lineFor(g,t.lead):null))}
+      ul.append(legRow(team,opp,g,st==="w"?"Hit":st==="l"?"Miss":st==="p"?"Push":sl.isLocked?"Locked":sl.dogs?"Picks":"Votes",st||null,sl.dogs?String(t[t.lead].length):t[t.lead].length+"–"+t[t.lead==="away"?"home":"away"].length,sl.dogs?fmtMl(mlFor(g,t.lead)):sl.ats?lineFor(g,t.lead):null))}
+    for(const {g,t} of sl.cut){const team=g[t.lead],opp=t.lead==="away"?g.home:g.away;const li=legRow(team,opp,g,"Missed cut","tie",String(t[t.lead].length),fmtMl(mlFor(g,t.lead)));ul.append(li)}
     for(const {g,t} of sl.ties){const li=el("li","tie");const sw=el("span","sw","?");sw.style.setProperty("--tp","#e4d8bd");sw.style.setProperty("--tt","#8a5a00");sw.style.setProperty("--ts","#cdbf9f");
       const pk=el("span","pk",g.away+" or "+g.home);pk.append(el("small",null,sl.isLocked?"Tied vote, left off the slip":"Tied vote, not on the slip yet"));
       const vt=el("span","vt",t.away.length+"–"+t.home.length);vt.append(el("i",null,"Tie"));li.append(sw,pk,vt);ul.append(li)}
-    if(!sl.legs.length&&!sl.ties.length){const li=el("li",null,sl.isLocked?"Nobody voted on the slip games before the lock.":"Legs show up here as soon as games get votes. Majority side wins each leg.");li.style.display="block";li.style.color="#6b5f45";ul.append(li)}
+    if(!sl.legs.length&&!sl.ties.length){const li=el("li",null,sl.isLocked?"Nobody voted on the slip games before the lock.":(sl.dogs?"The "+sl.dogs+" most-picked underdogs show up here as people pick.":"Legs show up here as soon as games get votes. Majority side wins each leg."));li.style.display="block";li.style.color="#6b5f45";ul.append(li)}
   }
   tk.append(ul);
   const ft=el("div","tfoot");
   if(sl&&isFinite(sl.w.lock)){
     ft.append(el("span",null,sl.isLocked?"Locked "+fmtLock(sl.w.lock)+". Results fill in as games go final.":"Locks "+fmtLock(sl.w.lock)+". Until then this is a projection and changes as votes come in."));
     if(sl.open.length&&!sl.isLocked)ft.append(el("span",null,sl.open.length+" slip game"+(sl.open.length===1?" has":"s have")+" no votes yet."));
-    ft.append(el("span",null,"Ties stay off the slip until someone breaks them."));
+    if(sl.dogs)ft.append(el("span",null,"Underdog week: the "+sl.dogs+" most-picked underdogs make the slip. A tie for a spot goes to the smaller underdog. These games don't count toward the leaderboard."));
+    else ft.append(el("span",null,"Ties stay off the slip until someone breaks them."));
     if(sl.ats)ft.append(el("span",null,"Spread week: each leg has to cover the line. Landing right on the number is a push."));
   }
   tk.append(ft);
@@ -635,7 +654,8 @@ function renderSlip(){
     const cd=el("div","countdown",sl.isLocked?fmtLock(sl.w.lock):fmtUntil(sl.w.lock-Date.now()));cd.append(el("small",null,sl.isLocked?"Votes on slip games are final":fmtLock(sl.w.lock)+" · 15 min before the 1 PM games"));p.append(cd);
     const mini=el("ul","mini");mini.style.marginTop="14px";
     const add=(k,v)=>{const li=el("li");li.append(k,el("b",null,v));mini.append(li)};
-    add("Games on the slip",String(sl.on.length));add("Legs with a majority",String(sl.legs.length));add("Tied",String(sl.ties.length));if(!sl.isLocked)add("No votes yet",String(sl.open.length));
+    if(sl.dogs){add("Underdogs picked",String(sl.legs.length+sl.cut.length));add("Making the slip",String(sl.legs.length)+" of "+sl.dogs)}
+    else{add("Games on the slip",String(sl.on.length));add("Legs with a majority",String(sl.legs.length));add("Tied",String(sl.ties.length))}if(!sl.isLocked)add("No votes yet",String(sl.open.length));
     p.append(mini);side.append(p);
   }
   if(sl&&sl.early.length){
@@ -650,8 +670,8 @@ function renderSlip(){
   }
 }
 async function copySlip(sl){
-  const lines=[`${sl.w.label||"Week "+sl.w.week} Group Parlay · ${sl.legs.length} legs${sl.ats?" against the spread":""}${sl.isLocked?"":" (projected)"}`];
-  sl.legs.forEach(({g,t},i)=>{const team=g[t.lead],opp=t.lead==="away"?g.home:g.away,ln=sl.ats?lineFor(g,t.lead):null;lines.push(`${i+1}. ${tname(team)}${ln!=null?" "+fmtLine(ln).replace("\u2212","-"):""} (${team===g.away?"at":"vs"} ${opp})`)});
+  const lines=[`${sl.w.label||"Week "+sl.w.week} Group Parlay · ${sl.legs.length} legs${sl.dogs?" · underdogs":sl.ats?" against the spread":""}${sl.isLocked?"":" (projected)"}`];
+  sl.legs.forEach(({g,t},i)=>{const team=g[t.lead],opp=t.lead==="away"?g.home:g.away,ln=sl.ats?lineFor(g,t.lead):null,ml=sl.dogs?mlFor(g,t.lead):null;lines.push(`${i+1}. ${tname(team)}${ml!=null?" "+fmtMl(ml).replace("\u2212","-"):ln!=null?" "+fmtLine(ln).replace("\u2212","-"):""} (${team===g.away?"at":"vs"} ${opp})`)});
   const text=lines.join("\n");
   try{await navigator.clipboard.writeText(text);toast("Slip copied")}catch(e){const ta=el("textarea");ta.value=text;document.body.append(ta);ta.select();try{document.execCommand("copy");toast("Slip copied")}catch(_){toast("Couldn't copy. Select the slip and copy it by hand.")}ta.remove()}
 }
@@ -671,7 +691,7 @@ function recordsByUser(){
   const rec={};
   for(const [uid,v] of Object.entries(S.votes)){if(!v||!v.name)continue;const r={w:0,l:0,t:0,weeks:{}};
     for(const w of weeks){const picks=(v.picks&&v.picks[w.week])||{};const wr={w:0,l:0,t:0};
-      for(const g of w.games){const p=picks[g.id],r=resultOf(w.week,g);if(!p||!r)continue;if(r==="tie")wr.t++;else if(r===p)wr.w++;else wr.l++}
+      for(const g of w.games){const p=picks[g.id],r=resultOf(w.week,g);if(!p||!r||dogGame(w.week,g))continue;if(r==="tie")wr.t++;else if(r===p)wr.w++;else wr.l++}
       if(wr.w+wr.l+wr.t){r.weeks[w.week]=wr;r.w+=wr.w;r.l+=wr.l;r.t+=wr.t}}
     rec[uid]=r}
   return {weeks,rec};
@@ -700,7 +720,7 @@ function renderLeaderboard(){
     for(const w of scored){const x=r.weeks[w.week];const c=el("td","wk"+(x?(x.w===best[w.week]&&x.w>0?" best":""):" none"),x?fmtRec(x):"–");tr.append(c)}
     tb.append(tr)});
   t.append(tb);wrap.append(t);box.append(wrap);
-  box.append(el("div","lbnote","Each pick counts once its game goes final. Ties and pushes don't count as wins or losses. ATS weeks are graded against the spread. ★ marks the best week."));
+  box.append(el("div","lbnote","Each pick counts once its game goes final. Ties and pushes don't count as wins or losses. ATS weeks are graded against the spread. Underdog-week games don't count. ★ marks the best week."));
   renderHistory();
 }
 function renderHistory(){
@@ -748,7 +768,8 @@ function vote(gid,side){
   const w=S.weeks["w"+S.week],g=w&&w.games.find(x=>x.id===gid);if(!g||locked(g))return;
   const d=myDoc();d.picks=d.picks||{};const wk=d.picks[S.week]=d.picks[S.week]||{};
   const lim=g.onSlip?dogLimit(S.week):0;
-  if(lim&&wk[gid]!==side&&isDog(g,side)&&dogCount(S.uid,S.week,gid)>=lim){toast("You've used all "+lim+" underdog picks. Drop one to take this team.");return}
+  if(lim&&wk[gid]!==side&&!isDog(g,side)){toast("Underdogs only this week. Pick the + money team.");return}
+  if(lim&&wk[gid]!==side&&dogCount(S.uid,S.week,gid)>=lim){toast("You've used all "+lim+" underdog picks. Drop one to take this team.");return}
   if(wk[gid]===side)delete wk[gid];else wk[gid]=side;
   d.updatedAt=new Date().toISOString();
   S.votes[S.uid]=d;render();writeMine(d);
@@ -861,6 +882,17 @@ function pickDefaultWeek(){
 }
 
 
+// Self-update: check the live page for a new APP_VERSION and reload into it, so nobody has to close the app.
+let lastVerCheck=0;
+async function checkVersion(){
+  if(Date.now()-lastVerCheck<60e3)return;lastVerCheck=Date.now();
+  try{const txt=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"");
+    const m=txt.match(/APP_VERSION="([^"]+)"/);
+    if(m&&m[1]!==APP_VERSION){
+      if(!$("profile").hidden){lastVerCheck=0;return} // don't interrupt someone signing in
+      toast("Updating the app…");setTimeout(()=>location.replace(location.pathname+"?v="+encodeURIComponent(m[1])+location.hash),700)}
+  }catch(e){}
+}
 let gotWeeks=false,lastGames="";
 async function loadGames(){
   try{
@@ -879,8 +911,10 @@ function loadTeams(){fetch("teams.json?v="+Date.now(),{cache:"no-store"}).then(r
 (async function start(){
   renderSlip();renderSlipMini();renderLeaderboard();
   loadGames();loadTeams();
-  setInterval(loadGames,120000);
-  document.addEventListener("visibilitychange",()=>{if(!document.hidden)loadGames()});
+  setInterval(()=>{loadGames();checkVersion()},120000);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden){loadGames();checkVersion()}});
+  window.addEventListener("pageshow",e=>{if(e.persisted)checkVersion()});
+  setTimeout(checkVersion,5000);
   setInterval(()=>{renderMode();renderBoard();renderSlip();renderSlipMini()},60000);
   const cfg=window.FIREBASE_CONFIG;
   if(!window.firebase||!cfg||!cfg.apiKey||/PASTE/.test(cfg.apiKey)){notice("Voting isn't connected yet: firebase-config.js still has placeholder values.");return}
