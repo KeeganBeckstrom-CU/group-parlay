@@ -297,6 +297,22 @@ table.lb{border-collapse:collapse;width:100%;min-width:520px;font-variant-numeri
 .side.capped:not(.mine){opacity:.5}
 .mode .dogs{flex-basis:100%;font-size:13px;color:var(--white)}
 .mode .dogs b{color:var(--gold);font-family:var(--num);font-size:18px;font-weight:600}
+.dogwk{margin:0 0 20px;border-radius:14px;padding:16px 16px 14px;position:relative;overflow:hidden;
+  background:linear-gradient(160deg,#3a0d12 0%,#1a0f2e 55%,var(--navy-mid) 100%);border:2px solid #ff8a80;box-shadow:0 10px 24px rgba(0,0,0,.3)}
+.dogwk .eb{font-family:var(--cond);font-weight:700;font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:#ff8a80}
+.dogwk h2{margin:4px 0 10px;font-family:var(--display);font-weight:400;font-size:clamp(26px,7vw,38px);line-height:1;transform:skewX(-8deg);transform-origin:left;color:#fff;text-shadow:3px 3px 0 var(--red)}
+.dogwk ol{margin:0 0 14px;padding-left:22px;display:flex;flex-direction:column;gap:6px;font-size:15px}
+.dogwk ol b{color:var(--gold)}
+.dogwk .slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.dogwk .slot{border:2px dashed rgba(255,255,255,.28);border-radius:10px;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:6px;color:var(--muted);font-family:var(--cond);font-weight:700;font-size:12px;letter-spacing:.1em;text-transform:uppercase}
+.dogwk .slot.on{border-style:solid;border-color:var(--ts);background:var(--tp);color:var(--tt)}
+.dogwk .slot.on b{font-family:var(--num);font-size:28px;line-height:.9;letter-spacing:.03em}
+.dogwk .slot.on span{font-size:12px;opacity:.9}
+.dogwk .ft{margin-top:10px;font-size:12px;color:var(--muted)}
+.dogwk .ft b{color:var(--white)}
+.side.fav{filter:grayscale(.85) brightness(.5)}
+.side.fav .no{align-self:stretch;margin-top:8px;font-family:var(--cond);font-weight:700;font-size:12px;letter-spacing:.12em;text-transform:uppercase;background:rgba(0,0,0,.45);color:#fff;border-radius:4px;padding:4px 0}
+.side .tag.dogbig{background:#ff8a80;color:var(--navy-deep);font-size:11px}
 .side .ln.ats{font-size:24px;opacity:1;background:rgba(0,0,0,.28);border-radius:4px;padding:3px 8px 0}
 .setup{max-width:640px;margin:40px auto;background:var(--navy-mid);border:1px solid var(--line);border-radius:14px;padding:20px;line-height:1.6}
 .setup code{background:rgba(255,255,255,.08);padding:1px 6px;border-radius:4px}
@@ -413,7 +429,7 @@ function helmet(ab,flip){
   return svg;
 }
 // Bump this whenever index.html changes; open copies of the site notice and reload themselves.
-const APP_VERSION="2026-11-29-dogs2";
+const APP_VERSION="2026-11-29-dogs3";
 const $=id=>document.getElementById(id);
 const S={weeks:{},votes:{},teams:null,uid:null,owner:false,week:null,canVote:true,profiles:{},open:new Set(),ats:{},season:null};
 let db=null,user=null,toastT;
@@ -476,6 +492,30 @@ function renderMode(){
   const w=S.weeks["w"+S.week];
   if(!w||!w.games||!w.games.length){box.hidden=true;return}
   box.hidden=false;const ats=isAts(S.week);box.className="mode"+(ats?" ats":"");
+  const lim=dogLimit(S.week);
+  if(lim){box.className="dogwk";
+    box.append(el("div","eb",(w.label||"Week "+w.week)+" · This week only"),el("h2",null,"Underdog Pick"));
+    const ol=el("ol");const li=(...x)=>{const i=el("li");i.append(...x);ol.append(i)};
+    li("Forget the normal pick'em. Pick ",el("b",null,"up to "+lim+" underdogs"),", the + money team in each game.");
+    li("The ",el("b",null,lim+" most-picked underdogs")," become the parlay. A tie for a spot goes to the smaller underdog.");
+    li("These games ",el("b",null,"don't count")," toward the leaderboard.");
+    box.append(ol);
+    if(hasProfile()){
+      const p=S.votes[S.uid]&&S.votes[S.uid].picks&&S.votes[S.uid].picks[S.week]||{};
+      const mineDogs=w.games.filter(g=>g.onSlip&&(p[g.id]==="away"||p[g.id]==="home")&&isDog(g,p[g.id])).sort((a,b)=>Date.parse(a.kickoff)-Date.parse(b.kickoff));
+      const sl=el("div","slots");
+      for(let i=0;i<lim;i++){const g=mineDogs[i];const d=el("div","slot"+(g?" on":""));
+        if(g){const t=g[p[g.id]];tvars(d,t);d.append(el("b",null,t),el("span",null,fmtMl(mlFor(g,p[g.id]))))}else d.append("Pick "+(i+1));
+        sl.append(d)}
+      box.append(sl);
+      const lk=w.lock;const ft=el("div","ft");
+      ft.append(mineDogs.length>=lim?"All "+lim+" picked. Tap one of yours again to swap it out.":"Tap an underdog below to fill a slot.");
+      if(isFinite(lk))ft.append(" Picks lock ",el("b",null,fmtLock(lk)),".");
+      if(mineDogs.length>lim)ft.append(" You have "+mineDogs.length+"; drop "+(mineDogs.length-lim)+".");
+      box.append(ft);
+    }else box.append(el("div","ft","Sign in to make your picks."));
+    return;
+  }
   const canSet=S.uid==="keegan"&&!!db&&!weekStarted(w);
   box.append(el("span","lab",(w.label||"Week "+w.week)+" picks"));
   const seg=el("span","seg");seg.setAttribute("role","group");seg.setAttribute("aria-label","How picks are graded");
@@ -487,12 +527,7 @@ function renderMode(){
   let msg=ats?"Every game this week is picked against the spread. Lines lock when voting locks.":"Pick the winner. Lines are shown for reference.";
   if(ats&&noLine)msg+=" "+noLine+" game"+(noLine===1?" has":"s have")+" no line yet; "+(noLine===1?"it shows":"they show")+" up with the daily update, and a game with no line grades straight up.";
   if(!canSet)msg+=weekStarted(w)?" Set for the week.":S.uid==="keegan"?"":" Keegan sets this before the first kickoff.";
-  if(!dogLimit(S.week))box.append(el("small",null,msg));
-  const lim=dogLimit(S.week);
-  if(lim){const d=el("div","dogs");
-    d.append(el("b",null,"Underdog week. "),"Instead of the normal pick'em, pick up to "+lim+" underdogs (+ money teams) from Sunday's games on. Favorites can't be picked. The "+lim+" most-picked underdogs make the parlay; if there's a tie for a spot, the smaller underdog gets it. These games don't count toward the leaderboard. ");
-    if(hasProfile()){const n=dogCount(S.uid,S.week);d.append("Your underdogs: ",el("b",null,n+" of "+lim),n>lim?". Drop "+(n-lim)+"; only "+lim+" can count.":".")}
-    box.append(d)}
+  box.append(el("small",null,msg));
 }
 async function setAts(wk,on){
   const w=S.weeks["w"+wk];if(S.uid!=="keegan"||!db||weekStarted(w))return;
@@ -532,7 +567,7 @@ function renderBoard(){
   const board=$("board");board.replaceChildren();
   const w=S.weeks["w"+S.week];
   if(!w||!w.games||!w.games.length){board.append(el("div","empty","This week's games will show up here automatically once the schedule is out."));return}
-  const games=[...w.games].sort((a,b)=>Date.parse(a.kickoff)-Date.parse(b.kickoff));
+  const games=[...w.games].sort((a,b)=>Date.parse(a.kickoff)-Date.parse(b.kickoff)).filter(g=>!dogLimit(S.week)||(g.onSlip&&g.status!=="off"));
   const mine=(S.uid&&S.votes[S.uid]&&S.votes[S.uid].picks&&S.votes[S.uid].picks[S.week])||{};
   const T=S.teams&&S.teams.teams;
   let curDay=null,grid=null;const dogSlipIds=new Set(dogLimit(S.week)?(slipFor(S.week)||{legs:[]}).legs.map(x=>x.g.id):[]);
@@ -555,8 +590,8 @@ function renderBoard(){
       if(t.lead===s)b.classList.add("lead");
       if(res===s)b.classList.add("won");
       if((res==="away"||res==="home")&&res!==s)b.classList.add("lost");
-      const favOut=lim&&!isDog(g,s);
-      b.disabled=lk||!S.canVote||favOut;if(favOut)b.classList.add("capped");
+      const favOut=lim&&!isDog(g,s)&&!g.score;
+      b.disabled=lk||!S.canVote||favOut;if(favOut)b.classList.add("fav");
       const ln=lineFor(g,s);
       b.setAttribute("aria-label",tname(ab)+(ln!=null?" "+fmtLine(ln):"")+", "+n+" vote"+(n===1?"":"s")+(mine[g.id]===s?", your pick":""));
       const top=el("span","top");top.append(el("span","ha",s==="away"?"Away":"Home"));
@@ -564,14 +599,16 @@ function renderBoard(){
       else if(t.lead===s&&!lim)top.append(el("span","tag maj","Majority"));
       else if(t.lead===s&&lim&&dogSlipIds.has(g.id))top.append(el("span","tag maj","On the slip"));
       else if(mine[g.id]===s)top.append(el("span","tag","Your pick"));
-      if(lim&&isDog(g,s)&&res!==s&&!(t.lead===s&&dogSlipIds.has(g.id))&&mine[g.id]!==s)top.append(el("span","tag dog","Dog"));
+      if(lim&&isDog(g,s)&&res!==s&&!(t.lead===s&&dogSlipIds.has(g.id))&&mine[g.id]!==s)top.append(el("span","tag dogbig","Underdog"));
+      if(favOut)top.append(el("span","tag","Favorite"));
       if(lim&&isDog(g,s)&&capped&&!lk&&mine[g.id]!==s)b.classList.add("capped");
       b.append(top,helmet(ab,s==="home"),el("span","ab",ab),el("span","nm",nick(ab)));
-      if(ln!=null)b.append(el("span","ln"+(ats?" ats":""),fmtLine(ln)));else if(ats&&g.status!=="final")b.append(el("span","ln","No line"));
+      if(ln!=null&&!lim)b.append(el("span","ln"+(ats?" ats":""),fmtLine(ln)));else if(ats&&g.status!=="final")b.append(el("span","ln","No line"));
       const ml=mlFor(g,s);if(ml!=null)b.append(el("span","ml","ML "+fmtMl(ml)));
       if(g.score)b.append(el("span","pts",String(g.score[s])));else{const rec=T&&T[ab]&&T[ab].rec;if(rec)b.append(el("span","rc",rec))}
       const m=el("span","meter");const bar=el("span","bar");const fill=el("i");fill.style.width=(t.total?Math.round(n/t.total*100):0)+"%";bar.append(fill);
-      m.append(bar,el("span",null,n+" vote"+(n===1?"":"s")+(mine[g.id]===s?" · you":"")));b.append(m);
+      m.append(bar,el("span",null,n+" vote"+(n===1?"":"s")+(mine[g.id]===s?" · you":"")));
+      if(favOut)b.append(el("span","no","Can't pick"));else b.append(m);
       b.onclick=()=>vote(g.id,s);
       vs.append(b);
       if(ix===0)vs.append(el("span","at","@"));
@@ -866,8 +903,9 @@ function renderCrew(){
   for(const [id,name] of ROSTER){const v=S.votes[id];
     const li=el("li");const av=el("span","av",initial(name));if(!claimed(id))av.style.background="rgba(255,255,255,.15)";
     const who=el("span","who");who.append(el("b",null,name+(id===S.uid?" (you)":"")),el("small",null,claimed(id)?"Signed up":v?"Needs to set a PIN":"Hasn't signed in yet"));
-    const n=v&&v.picks&&v.picks[S.week]?Object.keys(v.picks[S.week]).length:0;
-    const ct=el("span","ct",v?n+(total?"/"+total:""):"–");ct.append(el("i",null,"Picks"));
+    const lim=dogLimit(S.week);
+    const n=lim?(v?Math.min(dogCount(id,S.week),lim):0):v&&v.picks&&v.picks[S.week]?Object.keys(v.picks[S.week]).length:0;
+    const ct=el("span","ct",v?n+"/"+(lim||total||"–"):"–");ct.append(el("i",null,lim?"Dogs":"Picks"));
     li.append(av,who,ct);ul.append(li);
   }
   c.append(ul);
