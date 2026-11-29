@@ -280,6 +280,19 @@ table.lb{border-collapse:collapse;width:100%;min-width:520px;font-variant-numeri
 .legs li.early{border-color:rgba(255,255,255,.1)}
 .foot{max-width:1180px;margin:0 auto;padding-block:8px 32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;color:var(--muted);font-size:12px}
 .foot button{background:none;border:0;color:var(--muted);text-decoration:underline;padding:0;font-size:12px}
+.mode{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 18px;padding:10px 12px;background:var(--navy-mid);border:1px solid var(--line);border-radius:12px}
+.mode.ats{border-color:var(--gold);box-shadow:inset 4px 0 0 var(--gold)}
+.mode .lab{font-family:var(--cond);font-weight:700;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
+.mode .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.mode .seg button{background:transparent;border:0;padding:7px 12px;font-family:var(--cond);font-weight:700;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.mode .seg button+button{border-left:1px solid var(--line)}
+.mode .seg button[aria-pressed="true"]{background:var(--red);color:#fff}
+.mode.ats .seg button[aria-pressed="true"]{background:var(--gold);color:var(--navy-deep)}
+.mode .seg button:disabled{cursor:default}
+.mode .seg button:disabled:not([aria-pressed="true"]){opacity:.55}
+.mode small{color:var(--muted);font-size:12px;flex:1 1 220px}
+.side .ln{font-family:var(--num);font-weight:600;font-size:17px;line-height:1;margin-top:3px;opacity:.75}
+.side .ln.ats{font-size:24px;opacity:1;background:rgba(0,0,0,.28);border-radius:4px;padding:3px 8px 0}
 .setup{max-width:640px;margin:40px auto;background:var(--navy-mid);border:1px solid var(--line);border-radius:14px;padding:20px;line-height:1.6}
 .setup code{background:rgba(255,255,255,.08);padding:1px 6px;border-radius:4px}
 </style>
@@ -306,6 +319,7 @@ table.lb{border-collapse:collapse;width:100%;min-width:520px;font-variant-numeri
   <div class="weeks" id="weeks" role="group" aria-label="Week"></div>
   <div class="notice" id="notice" hidden></div>
   <section class="view" id="view-vote" role="tabpanel" aria-labelledby="tab-vote">
+    <div class="mode" id="mode" hidden></div>
     <div class="grid">
       <main id="board">
         <div class="empty" id="loading">Loading this week's slate. Each game shows both teams in their colors; tap the one you think wins.</div>
@@ -394,7 +408,7 @@ function helmet(ab,flip){
   return svg;
 }
 const $=id=>document.getElementById(id);
-const S={weeks:{},votes:{},teams:null,uid:null,owner:false,week:null,canVote:true,profiles:{},open:new Set()};
+const S={weeks:{},votes:{},teams:null,uid:null,owner:false,week:null,canVote:true,profiles:{},open:new Set(),ats:{},season:null};
 let db=null,user=null,toastT;
 
 function toast(m){const t=$("toast");t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2200)}
@@ -422,6 +436,43 @@ function tally(wk,g){
   for(const [uid,v] of Object.entries(S.votes)){const s=v.picks&&v.picks[wk]&&v.picks[wk][g.id];if(s==="away"||s==="home")r[s].push(uid)}
   const a=r.away.length,h=r.home.length;
   r.lead=a>h?"away":h>a?"home":(a?"tie":null);r.total=a+h;return r;
+}
+
+// Spread weeks: every game that week is picked and graded against the line.
+const atsKey=wk=>(S.season||"")+"-"+wk;
+const isAts=wk=>!!S.ats[atsKey(wk)];
+const lineFor=(g,side)=>g.spread==null?null:side==="home"?g.spread:-g.spread;
+const fmtLine=n=>n==null?"":n===0?"PK":(n>0?"+":"\u2212")+Math.abs(n);
+// Who won the pick: straight up, or against the spread in a spread week (a game with no line grades straight up).
+function resultOf(wk,g){
+  if(!g.winner)return undefined;
+  if(isAts(wk)&&g.spread!=null&&g.score){const m=g.score.home-g.score.away+g.spread;return m>0?"home":m<0?"away":"tie"}
+  return g.winner;
+}
+const weekStarted=w=>!!w&&w.games.some(g=>locked(g));
+function renderMode(){
+  const box=$("mode");box.replaceChildren();
+  const w=S.weeks["w"+S.week];
+  if(!w||!w.games||!w.games.length){box.hidden=true;return}
+  box.hidden=false;const ats=isAts(S.week);box.className="mode"+(ats?" ats":"");
+  const canSet=S.uid==="keegan"&&!!db&&!weekStarted(w);
+  box.append(el("span","lab",(w.label||"Week "+w.week)+" picks"));
+  const seg=el("span","seg");seg.setAttribute("role","group");seg.setAttribute("aria-label","How picks are graded");
+  for(const [v,txt] of [[false,"Straight up"],[true,"Against the spread"]]){
+    const b=el("button",null,txt);b.type="button";b.setAttribute("aria-pressed",String(ats===v));b.disabled=!canSet;
+    b.onclick=()=>setAts(S.week,v);seg.append(b)}
+  box.append(seg);
+  const noLine=w.games.filter(g=>g.spread==null&&g.status!=="off").length;
+  let msg=ats?"Every game this week is picked against the spread. Lines lock when voting locks.":"Pick the winner. Lines are shown for reference.";
+  if(ats&&noLine)msg+=" "+noLine+" game"+(noLine===1?" has":"s have")+" no line yet; "+(noLine===1?"it shows":"they show")+" up with the daily update, and a game with no line grades straight up.";
+  if(!canSet)msg+=weekStarted(w)?" Set for the week.":S.uid==="keegan"?"":" Keegan sets this before the first kickoff.";
+  box.append(el("small",null,msg));
+}
+async function setAts(wk,on){
+  const w=S.weeks["w"+wk];if(S.uid!=="keegan"||!db||weekStarted(w))return;
+  const prev=S.ats[atsKey(wk)];S.ats[atsKey(wk)]=on;render();
+  try{await db.doc("settings/spreads").set({weeks:{[atsKey(wk)]:on},updatedAt:new Date().toISOString()},{merge:true});toast(on?"Spread week on":"Back to straight up")}
+  catch(e){S.ats[atsKey(wk)]=prev;render();toast(e&&e.code==="permission-denied"?"Couldn't save. The new Firebase rules need to be pasted in first.":"Couldn't save that. Try again in a moment.")}
 }
 
 function renderWeeks(){
@@ -462,12 +513,12 @@ function renderBoard(){
   for(const g of games){
     const d=fmtDay(g.kickoff);
     if(d!==curDay){curDay=d;board.append(el("div","day",d));grid=el("div","games");board.append(grid)}
-    const t=tally(S.week,g),lk=locked(g),res=g.winner||(w.results||{})[g.id];
+    const t=tally(S.week,g),lk=locked(g),res=resultOf(S.week,g),ats=isAts(S.week);
     const card=el("article","game");
     const body=el("div","gbody");
     const head=el("div","ghead");
     const ch=el("span","chip");
-    if(g.status==="final"){ch.className="chip final";ch.textContent=res==="tie"?"Final · Tie":"Final"}else if(g.status==="live"){ch.className="chip live";ch.textContent="Live"}else if(g.status==="off"){ch.textContent="Postponed"}else if(lk)ch.textContent="Locked";else{ch.className="chip open";ch.textContent="Voting open"}
+    if(g.status==="final"){ch.className="chip final";ch.textContent=res==="tie"?(ats&&g.winner!=="tie"?"Final · Push":"Final · Tie"):"Final"}else if(g.status==="live"){ch.className="chip live";ch.textContent="Live"}else if(g.status==="off"){ch.textContent="Postponed"}else if(lk)ch.textContent="Locked";else{ch.className="chip open";ch.textContent="Voting open"}
     if(t.lead==="tie"&&!res&&g.status!=="live"){ch.className="chip tie";ch.textContent=lk?"Tied":"Tied, break it"}
     head.append(el("span","time",fmtTime(g.kickoff)),ch);body.append(head);
     const vs=el("div","vs");
@@ -479,12 +530,14 @@ function renderBoard(){
       if(res===s)b.classList.add("won");
       if((res==="away"||res==="home")&&res!==s)b.classList.add("lost");
       b.disabled=lk||!S.canVote;
-      b.setAttribute("aria-label",tname(ab)+", "+n+" vote"+(n===1?"":"s")+(mine[g.id]===s?", your pick":""));
+      const ln=lineFor(g,s);
+      b.setAttribute("aria-label",tname(ab)+(ln!=null?" "+fmtLine(ln):"")+", "+n+" vote"+(n===1?"":"s")+(mine[g.id]===s?", your pick":""));
       const top=el("span","top");top.append(el("span","ha",s==="away"?"Away":"Home"));
-      if(res===s)top.append(el("span","tag res","Won"));
+      if(res===s)top.append(el("span","tag res",ats&&g.spread!=null?"Covered":"Won"));
       else if(t.lead===s)top.append(el("span","tag maj","Majority"));
       else if(mine[g.id]===s)top.append(el("span","tag","Your pick"));
       b.append(top,helmet(ab,s==="home"),el("span","ab",ab),el("span","nm",nick(ab)));
+      if(ln!=null)b.append(el("span","ln"+(ats?" ats":""),fmtLine(ln)));else if(ats&&g.status!=="final")b.append(el("span","ln","No line"));
       if(g.score)b.append(el("span","pts",String(g.score[s])));else{const rec=T&&T[ab]&&T[ab].rec;if(rec)b.append(el("span","rc",rec))}
       const m=el("span","meter");const bar=el("span","bar");const fill=el("i");fill.style.width=(t.total?Math.round(n/t.total*100):0)+"%";bar.append(fill);
       m.append(bar,el("span",null,n+" vote"+(n===1?"":"s")+(mine[g.id]===s?" · you":"")));b.append(m);
@@ -508,11 +561,11 @@ function slipFor(n){
   const on=games.filter(g=>g.onSlip&&g.status!=="off"),early=games.filter(g=>!g.onSlip);
   const legs=[],ties=[],open=[];let won=0,lost=0,pushes=0;
   for(const g of on){const t=tally(n,g);
-    if(t.lead==="away"||t.lead==="home"){const r=g.winner;const st=r?(r==="tie"?"p":r===t.lead?"w":"l"):"";if(st==="w")won++;if(st==="l")lost++;if(st==="p")pushes++;legs.push({g,t,st})}
+    if(t.lead==="away"||t.lead==="home"){const r=resultOf(n,g);const st=r?(r==="tie"?"p":r===t.lead?"w":"l"):"";if(st==="w")won++;if(st==="l")lost++;if(st==="p")pushes++;legs.push({g,t,st})}
     else if(t.lead==="tie")ties.push({g,t});else open.push(g)}
   const isLocked=Date.now()>=w.lock,allDone=legs.length&&legs.every(x=>x.st);
   const state=!legs.length?(isLocked?"none":"empty"):lost?"bust":(isLocked&&allDone&&won)?"cash":isLocked?"locked":"open";
-  return {w,games,on,early,legs,ties,open,won,lost,pushes,isLocked,state};
+  return {w,games,on,early,legs,ties,open,won,lost,pushes,isLocked,state,ats:isAts(n)};
 }
 function slipStatus(sl){
   if(!sl)return["","Waiting on the schedule"];
@@ -522,22 +575,22 @@ function slipStatus(sl){
     bust:["bust","Busted · "+sl.lost+" leg"+(sl.lost===1?"":"s")+" lost"],
     cash:["cash","Cashed · "+sl.won+" for "+sl.won+(sl.pushes?" (+"+sl.pushes+" push)":"")]}[sl.state];
 }
-function legRow(team,opp,g,label,cls,votes){
+function legRow(team,opp,g,label,cls,votes,line){
   const li=el("li",cls||null);const sw=el("span","sw",team);tvars(sw,team);
-  const pk=el("span","pk",tname(team));pk.append(el("small",null,(team===g.away?"at ":"vs ")+opp+" · "+new Date(g.kickoff).toLocaleDateString([], {weekday:"short"})+" "+fmtTime(g.kickoff)));
+  const pk=el("span","pk",tname(team)+(line!=null?" "+fmtLine(line):""));pk.append(el("small",null,(team===g.away?"at ":"vs ")+opp+" · "+new Date(g.kickoff).toLocaleDateString([], {weekday:"short"})+" "+fmtTime(g.kickoff)));
   const vt=el("span","vt",votes);vt.append(el("i",null,label));li.append(sw,pk,vt);return li;
 }
 function renderSlip(){
   const tk=$("ticket");tk.replaceChildren();const side=$("slipside");side.replaceChildren();
   const sl=slipFor(S.week);
   const voters=new Set();for(const [uid,v] of Object.entries(S.votes)){if(v.picks&&v.picks[S.week]&&Object.keys(v.picks[S.week]).length)voters.add(uid)}
-  const meta=el("div","tmeta");meta.append(el("span",null,(sl&&sl.w.label)||("Week "+(S.week??"–"))),el("span",null,voters.size+" voter"+(voters.size===1?"":"s")));
+  const meta=el("div","tmeta");meta.append(el("span",null,((sl&&sl.w.label)||("Week "+(S.week??"–")))+(sl&&sl.ats?" · Spread":"")),el("span",null,voters.size+" voter"+(voters.size===1?"":"s")));
   tk.append(meta,el("h2",null,"The Parlay Slip"),el("div","stripes"));
   const [cls,txt]=slipStatus(sl);const st=el("div","status"+(cls?" "+cls:""),txt);tk.append(st);
   const ul=el("ul","legs");
   if(sl){
     for(const {g,t,st} of sl.legs){const team=g[t.lead],opp=t.lead==="away"?g.home:g.away;
-      ul.append(legRow(team,opp,g,st==="w"?"Hit":st==="l"?"Miss":st==="p"?"Push":sl.isLocked?"Locked":"Votes",st||null,t[t.lead].length+"–"+t[t.lead==="away"?"home":"away"].length))}
+      ul.append(legRow(team,opp,g,st==="w"?"Hit":st==="l"?"Miss":st==="p"?"Push":sl.isLocked?"Locked":"Votes",st||null,t[t.lead].length+"–"+t[t.lead==="away"?"home":"away"].length,sl.ats?lineFor(g,t.lead):null))}
     for(const {g,t} of sl.ties){const li=el("li","tie");const sw=el("span","sw","?");sw.style.setProperty("--tp","#e4d8bd");sw.style.setProperty("--tt","#8a5a00");sw.style.setProperty("--ts","#cdbf9f");
       const pk=el("span","pk",g.away+" or "+g.home);pk.append(el("small",null,sl.isLocked?"Tied vote, left off the slip":"Tied vote, not on the slip yet"));
       const vt=el("span","vt",t.away.length+"–"+t.home.length);vt.append(el("i",null,"Tie"));li.append(sw,pk,vt);ul.append(li)}
@@ -549,6 +602,7 @@ function renderSlip(){
     ft.append(el("span",null,sl.isLocked?"Locked "+fmtLock(sl.w.lock)+". Results fill in as games go final.":"Locks "+fmtLock(sl.w.lock)+". Until then this is a projection and changes as votes come in."));
     if(sl.open.length&&!sl.isLocked)ft.append(el("span",null,sl.open.length+" slip game"+(sl.open.length===1?" has":"s have")+" no votes yet."));
     ft.append(el("span",null,"Ties stay off the slip until someone breaks them."));
+    if(sl.ats)ft.append(el("span",null,"Spread week: each leg has to cover the line. Landing right on the number is a push."));
   }
   tk.append(ft);
   if(sl&&sl.legs.length){const cb=el("button","copybtn",sl.isLocked?"Copy slip":"Copy projected slip");cb.type="button";cb.onclick=()=>copySlip(sl);tk.append(cb)}
@@ -567,15 +621,15 @@ function renderSlip(){
     const u=el("ul","legs");u.style.borderTop="0";
     for(const g of sl.early){const t=tally(S.week,g);const lead=t.lead==="away"||t.lead==="home"?t.lead:null;
       const team=lead?g[lead]:g.away,opp=lead?(lead==="away"?g.home:g.away):g.home;
-      const st=lead&&g.winner?(g.winner==="tie"?"p":g.winner===lead?"w":"l"):"";
-      const li=legRow(team,opp,g,!lead?(t.total?"Tie":"No votes"):st==="w"?"Hit":st==="l"?"Miss":st==="p"?"Push":"Votes","early "+(st||""),lead?t[lead].length+"–"+t[lead==="away"?"home":"away"].length:"–");
+      const r=resultOf(S.week,g),st=lead&&r?(r==="tie"?"p":r===lead?"w":"l"):"";
+      const li=legRow(team,opp,g,!lead?(t.total?"Tie":"No votes"):st==="w"?"Hit":st==="l"?"Miss":st==="p"?"Push":"Votes","early "+(st||""),lead?t[lead].length+"–"+t[lead==="away"?"home":"away"].length:"–",sl.ats&&lead?lineFor(g,lead):null);
       li.querySelector(".pk").style.color="var(--white)";li.querySelector(".pk small").style.color="var(--muted)";u.append(li)}
     p.append(u);p.append(el("div","lbnote","These kicked off before Sunday's lock, so they count toward the leaderboard but not the parlay."));side.append(p);
   }
 }
 async function copySlip(sl){
-  const lines=[`${sl.w.label||"Week "+sl.w.week} Group Parlay · ${sl.legs.length} legs${sl.isLocked?"":" (projected)"}`];
-  sl.legs.forEach(({g,t},i)=>{const team=g[t.lead],opp=t.lead==="away"?g.home:g.away;lines.push(`${i+1}. ${tname(team)} (${team===g.away?"at":"vs"} ${opp})`)});
+  const lines=[`${sl.w.label||"Week "+sl.w.week} Group Parlay · ${sl.legs.length} legs${sl.ats?" against the spread":""}${sl.isLocked?"":" (projected)"}`];
+  sl.legs.forEach(({g,t},i)=>{const team=g[t.lead],opp=t.lead==="away"?g.home:g.away,ln=sl.ats?lineFor(g,t.lead):null;lines.push(`${i+1}. ${tname(team)}${ln!=null?" "+fmtLine(ln).replace("\u2212","-"):""} (${team===g.away?"at":"vs"} ${opp})`)});
   const text=lines.join("\n");
   try{await navigator.clipboard.writeText(text);toast("Slip copied")}catch(e){const ta=el("textarea");ta.value=text;document.body.append(ta);ta.select();try{document.execCommand("copy");toast("Slip copied")}catch(_){toast("Couldn't copy. Select the slip and copy it by hand.")}ta.remove()}
 }
@@ -595,7 +649,7 @@ function recordsByUser(){
   const rec={};
   for(const [uid,v] of Object.entries(S.votes)){if(!v||!v.name)continue;const r={w:0,l:0,t:0,weeks:{}};
     for(const w of weeks){const picks=(v.picks&&v.picks[w.week])||{};const wr={w:0,l:0,t:0};
-      for(const g of w.games){const p=picks[g.id];if(!p||!g.winner)continue;if(g.winner==="tie")wr.t++;else if(g.winner===p)wr.w++;else wr.l++}
+      for(const g of w.games){const p=picks[g.id],r=resultOf(w.week,g);if(!p||!r)continue;if(r==="tie")wr.t++;else if(r===p)wr.w++;else wr.l++}
       if(wr.w+wr.l+wr.t){r.weeks[w.week]=wr;r.w+=wr.w;r.l+=wr.l;r.t+=wr.t}}
     rec[uid]=r}
   return {weeks,rec};
@@ -613,7 +667,7 @@ function renderLeaderboard(){
   const wrap=el("div","lbwrap");const t=el("table","lb");
   const thead=el("thead");const hr=el("tr");
   for(const [c,txt] of [["","#"],["l","Player"],["","Overall"],["","Win %"]])hr.append(el("th",c||null,txt));
-  for(const w of scored)hr.append(el("th",null,w.label||"Wk "+w.week));
+  for(const w of scored)hr.append(el("th",null,(w.label||"Wk "+w.week)+(isAts(w.week)?" ATS":"")));
   thead.append(hr);t.append(thead);
   const tb=el("tbody");let rank=0,prev=null;
   rows.forEach(([uid,r],i)=>{const key=r.w+"/"+r.l;if(key!==prev){rank=i+1;prev=key}
@@ -624,7 +678,7 @@ function renderLeaderboard(){
     for(const w of scored){const x=r.weeks[w.week];const c=el("td","wk"+(x?(x.w===best[w.week]&&x.w>0?" best":""):" none"),x?fmtRec(x):"–");tr.append(c)}
     tb.append(tr)});
   t.append(tb);wrap.append(t);box.append(wrap);
-  box.append(el("div","lbnote","Each pick counts once its game goes final. Ties don't count as wins or losses. ★ marks the best week."));
+  box.append(el("div","lbnote","Each pick counts once its game goes final. Ties and pushes don't count as wins or losses. ATS weeks are graded against the spread. ★ marks the best week."));
   renderHistory();
 }
 function renderHistory(){
@@ -654,7 +708,7 @@ showView();
 
 async function render(){
   if(user){const ids=Object.keys(S.votes);if(ids.length){try{S.profiles=await user.profiles(ids)}catch(e){}}}
-  renderWeeks();renderBoard();renderSlip();renderSlipMini();renderLeaderboard();
+  renderWeeks();renderMode();renderBoard();renderSlip();renderSlipMini();renderLeaderboard();
   renderMe();renderCrew();
 }
 
@@ -791,7 +845,7 @@ async function loadGames(){
     const data=JSON.parse(txt);const o={};
     for(const w of data.weeks||[]){const results={};for(const g of w.games||[])if(g.winner)results[g.id]=g.winner;o["w"+w.week]={week:w.week,label:w.label,games:w.games||[],results}}
     for(const k in o){const w=o[k];w.lock=weekLockTime(w.games);for(const g of w.games){const k0=Date.parse(g.kickoff);g.onSlip=k0>=w.lock;g.lockAt=g.onSlip?w.lock:k0}}
-    S.weeks=o;if(!gotWeeks||S.week==null||!S.weeks["w"+S.week])S.week=pickDefaultWeek();gotWeeks=true;
+    S.weeks=o;S.season=data.season??null;if(!gotWeeks||S.week==null||!S.weeks["w"+S.week])S.week=pickDefaultWeek();gotWeeks=true;
     if(data.updated)$("updnote").textContent="Results last updated "+new Date(data.updated).toLocaleString([], {weekday:"short",hour:"numeric",minute:"2-digit"});
     render();
   }catch(e){if(!gotWeeks)$("loading").textContent="Couldn't load this week's games. Reload the page."}
@@ -803,7 +857,7 @@ function loadTeams(){fetch("teams.json?v="+Date.now(),{cache:"no-store"}).then(r
   loadGames();loadTeams();
   setInterval(loadGames,120000);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)loadGames()});
-  setInterval(()=>{renderBoard();renderSlip();renderSlipMini()},60000);
+  setInterval(()=>{renderMode();renderBoard();renderSlip();renderSlipMini()},60000);
   const cfg=window.FIREBASE_CONFIG;
   if(!window.firebase||!cfg||!cfg.apiKey||/PASTE/.test(cfg.apiKey)){notice("Voting isn't connected yet: firebase-config.js still has placeholder values.");return}
   firebase.initializeApp(cfg);
@@ -811,6 +865,7 @@ function loadTeams(){fetch("teams.json?v="+Date.now(),{cache:"no-store"}).then(r
   try{await firebase.auth().signInAnonymously()}catch(e){notice("Couldn't connect to voting. Check your connection and reload.");return}
   S.authUid=firebase.auth().currentUser.uid;S.uid=null;
   try{const l=await db.doc("links/"+S.authUid).get();if(l.exists&&ROSTER_IDS.has(l.data().pid))S.uid=l.data().pid}catch(e){}
+  db.doc("settings/spreads").onSnapshot(d=>{S.ats=(d.exists&&d.data().weeks)||{};render()},()=>{});
   let askedProfile=false;
   db.collection("votes").onSnapshot(snap=>{const o={},old={};snap.docs.forEach(d=>{(ROSTER_IDS.has(d.id)?o:old)[d.id]=d.data()});
     // Old picks (from before the roster) show under each person's name until they set a PIN, which saves them for good.

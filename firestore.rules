@@ -43,6 +43,14 @@ service cloud.firestore {
       allow delete: if request.auth != null && request.auth.uid == uid;
     }
 
+    // Spread weeks: everyone reads; only Keegan can switch a week between straight up and against the spread.
+    match /settings/{doc} {
+      allow read: if true;
+      allow write: if doc == 'spreads' && signedInAs('keegan')
+        && request.resource.data.keys().hasOnly(['weeks', 'updatedAt'])
+        && request.resource.data.weeks is map;
+    }
+
     // Games and scores come from games.json on the website, not the database.
     match /{document=**} {
       allow read, write: if false;

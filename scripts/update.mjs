@@ -52,6 +52,31 @@ const readJSON = async (u, fallback) => { try { return JSON.parse(await readFile
 // Regular season weeks are 1-18. Playoff rounds are stored as weeks 19-22 so they sort after.
 const siteWeek = (type, n) => (type === 3 ? 18 + n : n);
 
+// The point spread as the home team's line (home -3.5 means home is favored by 3.5). null if ESPN has no line.
+function homeLine(c, h, a) {
+  const o = (c.odds || []).find((x) => x && (x.details || x.spread != null || x.pointSpread)) || null;
+  if (!o) return null;
+  const num = (v) => { const n = Number(String(v).replace(/[^0-9.+-]/g, "")); return Number.isFinite(n) ? n : null; };
+  const d = String(o.details || "").trim();
+  if (/^(even|pk|pick)/i.test(d)) return 0;
+  const m = d.match(/^([A-Z]{2,4})\s+([-+]?\d+(?:\.\d+)?)$/);
+  if (m) {
+    const team = ab(m[1]), n = Math.abs(Number(m[2]));
+    if (team === h) return -n;
+    if (team === a) return n;
+  }
+  const ps = o.pointSpread?.home;
+  const l = ps && num(ps.close?.line ?? ps.open?.line);
+  if (l != null) return l;
+  if (o.spread != null && num(o.spread) != null) {
+    const n = Math.abs(num(o.spread));
+    if (o.homeTeamOdds?.favorite) return -n;
+    if (o.awayTeamOdds?.favorite) return n;
+    return num(o.spread);
+  }
+  return null;
+}
+
 function toGame(ev, weekNo) {
   const c = ev.competitions?.[0];
   if (!c) return null;
@@ -66,8 +91,10 @@ function toGame(ev, weekNo) {
     away: a,
     home: h,
     kickoff: new Date(c.date || ev.date).toISOString(),
+    spread: homeLine(c, h, a),
     status: st.completed ? "final" : st.name === "STATUS_POSTPONED" || st.name === "STATUS_CANCELED" ? "off" : "scheduled",
   };
+  if (g.spread == null) delete g.spread;
   if (g.status === "final") g.score = { away: Number(away.score) || 0, home: Number(home.score) || 0 };
   if (g.status === "final") g.winner = home.winner ? "home" : away.winner ? "away" : g.score.home > g.score.away ? "home" : g.score.away > g.score.home ? "away" : "tie";
   return { game: g, records: { [h]: home.records?.[0]?.summary, [a]: away.records?.[0]?.summary } };
@@ -118,6 +145,19 @@ async function teamLeaders(abbr) {
   const def = arr.filter(([, p]) => p.d > 0).sort((x, y) => y[1].d - x[1].d).slice(0, 3).map(([n, p]) => ({ n, p: p.pos, s: p.line.def }));
   if (off.length < 3 || def.length < 3) throw new Error("not enough players");
   return { off, def };
+}
+
+// Same lock as the site: Sunday 12:45 PM Eastern; earlier games lock at their own kickoff.
+const ET = "America/New_York";
+function etParts(d) { const o = {}; for (const p of new Intl.DateTimeFormat("en-US", { timeZone: ET, year: "numeric", month: "2-digit", day: "2-digit", weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(d)) o[p.type] = p.value; return o; }
+function etToUtc(y, m, d, h, mi) { const want = Date.UTC(y, m - 1, d, h, mi); let t = want; for (let i = 0; i < 3; i++) { const p = etParts(new Date(t)); t += want - Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute); } return t; }
+function lockTimes(list) {
+  const out = new Map();
+  if (!list.length) return out;
+  const sun = list.map((g) => etParts(new Date(g.kickoff))).find((p) => p.weekday === "Sun");
+  const wl = sun ? etToUtc(+sun.year, +sun.month, +sun.day, 12, 45) : Math.min(...list.map((g) => Date.parse(g.kickoff))) - 15 * 60e3;
+  for (const g of list) { const k = Date.parse(g.kickoff); out.set(g.id, k >= wl ? wl : k); }
+  return out;
 }
 
 // ---------- main ----------
@@ -174,6 +214,13 @@ for (const [t, w] of targets.values()) {
       if (rec && teams.teams[k] && gamesIn(rec) >= gamesIn(teams.teams[k].rec)) teams.teams[k].rec = rec;
     }
     const i = games.weeks.findIndex((x) => x.week === wk.week);
+    // Spreads freeze once a game locks for voting, and a saved line is never wiped by a missing one.
+    const old = new Map(i >= 0 ? (games.weeks[i].games || []).map((g) => [g.id, g]) : []);
+    const locks = lockTimes(wk.games);
+    for (const g of wk.games) {
+      const o = old.get(g.id);
+      if (o && o.spread != null && (g.spread == null || now >= locks.get(g.id))) g.spread = o.spread;
+    }
     const entry = { week: wk.week, ...(wk.label ? { label: wk.label } : {}), games: wk.games };
     if (i >= 0) games.weeks[i] = entry; else games.weeks.push(entry);
   } catch (e) {
