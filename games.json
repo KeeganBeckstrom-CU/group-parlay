@@ -1087,7 +1087,12 @@
      "away": "LV",
      "home": "CLE",
      "kickoff": "2026-11-30T01:20:00.000Z",
-     "status": "scheduled",
+     "status": "final",
+     "score": {
+      "away": 16,
+      "home": 13
+     },
+     "winner": "away",
      "spread": -6,
      "ml": {
       "away": 216,
@@ -1119,7 +1124,7 @@
      "spread": 1.5,
      "ml": {
       "away": -119,
-      "home": 101
+      "home": 100
      },
      "status": "scheduled"
     },
@@ -1128,10 +1133,10 @@
      "away": "CIN",
      "home": "CLE",
      "kickoff": "2026-12-06T18:00:00.000Z",
-     "spread": 6,
+     "spread": 8.5,
      "ml": {
-      "away": -259,
-      "home": 214
+      "away": -397,
+      "home": 314
      },
      "status": "scheduled"
     },
@@ -1140,10 +1145,10 @@
      "away": "DET",
      "home": "ATL",
      "kickoff": "2026-12-06T18:00:00.000Z",
-     "spread": 3.5,
+     "spread": 4.5,
      "ml": {
-      "away": -201,
-      "home": 168
+      "away": -219,
+      "home": 182
      },
      "status": "scheduled"
     },
@@ -1152,10 +1157,10 @@
      "away": "GB",
      "home": "NO",
      "kickoff": "2026-12-06T18:00:00.000Z",
-     "spread": 4.5,
+     "spread": 6.5,
      "ml": {
-      "away": -231,
-      "home": 192
+      "away": -289,
+      "home": 236
      },
      "status": "scheduled"
     },
@@ -1164,10 +1169,10 @@
      "away": "JAX",
      "home": "CHI",
      "kickoff": "2026-12-06T18:00:00.000Z",
-     "spread": -3,
+     "spread": -3.5,
      "ml": {
-      "away": 129,
-      "home": -153
+      "away": 153,
+      "home": -182
      },
      "status": "scheduled"
     },
@@ -1176,10 +1181,10 @@
      "away": "LAC",
      "home": "TB",
      "kickoff": "2026-12-06T18:00:00.000Z",
-     "spread": -5.5,
+     "spread": -6.5,
      "ml": {
-      "away": 210,
-      "home": -254
+      "away": 266,
+      "home": -329
      },
      "status": "scheduled"
     },
@@ -1188,6 +1193,11 @@
      "away": "SF",
      "home": "NYG",
      "kickoff": "2026-12-06T18:00:00.000Z",
+     "spread": 5.5,
+     "ml": {
+      "away": -253,
+      "home": 209
+     },
      "status": "scheduled"
     },
     {
@@ -1195,10 +1205,10 @@
      "away": "WAS",
      "home": "TEN",
      "kickoff": "2026-12-06T18:00:00.000Z",
-     "spread": 4.5,
+     "spread": 5.5,
      "ml": {
-      "away": -230,
-      "home": 191
+      "away": -269,
+      "home": 221
      },
      "status": "scheduled"
     },
@@ -1207,6 +1217,11 @@
      "away": "MIA",
      "home": "DEN",
      "kickoff": "2026-12-06T21:05:00.000Z",
+     "spread": -15.5,
+     "ml": {
+      "away": 740,
+      "home": -1180
+     },
      "status": "scheduled"
     },
     {
@@ -1214,10 +1229,10 @@
      "away": "PHI",
      "home": "ARI",
      "kickoff": "2026-12-06T21:05:00.000Z",
-     "spread": 3,
+     "spread": 3.5,
      "ml": {
-      "away": -165,
-      "home": 139
+      "away": -177,
+      "home": 149
      },
      "status": "scheduled"
     },
@@ -1226,10 +1241,10 @@
      "away": "BUF",
      "home": "NE",
      "kickoff": "2026-12-06T21:25:00.000Z",
-     "spread": 12.5,
+     "spread": 10,
      "ml": {
-      "away": -790,
-      "home": 554
+      "away": -556,
+      "home": 419
      },
      "status": "scheduled"
     },
@@ -1240,8 +1255,8 @@
      "kickoff": "2026-12-06T21:25:00.000Z",
      "spread": -5.5,
      "ml": {
-      "away": 205,
-      "home": -248
+      "away": 210,
+      "home": -255
      },
      "status": "scheduled"
     },
@@ -1250,6 +1265,11 @@
      "away": "HOU",
      "home": "PIT",
      "kickoff": "2026-12-07T01:20:00.000Z",
+     "spread": 3,
+     "ml": {
+      "away": -158,
+      "home": 134
+     },
      "status": "scheduled"
     },
     {
@@ -1257,16 +1277,16 @@
      "away": "DAL",
      "home": "SEA",
      "kickoff": "2026-12-08T01:15:00.000Z",
-     "spread": -6,
+     "spread": -6.5,
      "ml": {
-      "away": 224,
-      "home": -272
+      "away": 241,
+      "home": -296
      },
      "status": "scheduled"
     }
    ]
   }
  ],
- "updated": "2026-11-30T03:45:08.703Z",
- "scheduleChecked": "2026-11-29T15:35:33.933Z"
+ "updated": "2026-11-30T14:35:18.196Z",
+ "scheduleChecked": "2026-11-30T14:35:18.196Z"
 }
