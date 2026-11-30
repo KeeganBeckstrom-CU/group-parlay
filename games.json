@@ -1036,7 +1036,12 @@
      "away": "NE",
      "home": "LAC",
      "kickoff": "2026-11-29T21:05:00.000Z",
-     "status": "scheduled",
+     "status": "final",
+     "score": {
+      "away": 35,
+      "home": 10
+     },
+     "winner": "away",
      "spread": 3,
      "ml": {
       "away": -178,
@@ -1048,7 +1053,12 @@
      "away": "SEA",
      "home": "SF",
      "kickoff": "2026-11-29T21:25:00.000Z",
-     "status": "scheduled",
+     "status": "final",
+     "score": {
+      "away": 17,
+      "home": 20
+     },
+     "winner": "home",
      "spread": 1.5,
      "ml": {
       "away": -125,
@@ -1060,7 +1070,12 @@
      "away": "WAS",
      "home": "ARI",
      "kickoff": "2026-11-29T21:25:00.000Z",
-     "status": "scheduled",
+     "status": "final",
+     "score": {
+      "away": 27,
+      "home": 17
+     },
+     "winner": "away",
      "spread": 6.5,
      "ml": {
       "away": -332,
@@ -1072,12 +1087,12 @@
      "away": "LV",
      "home": "CLE",
      "kickoff": "2026-11-30T01:20:00.000Z",
+     "status": "scheduled",
      "spread": -6,
      "ml": {
       "away": 216,
       "home": -262
-     },
-     "status": "scheduled"
+     }
     },
     {
      "id": "w12-car-tb",
@@ -1252,6 +1267,6 @@
    ]
   }
  ],
- "updated": "2026-11-29T22:43:43.402Z",
+ "updated": "2026-11-30T03:45:08.703Z",
  "scheduleChecked": "2026-11-29T15:35:33.933Z"
 }
