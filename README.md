@@ -6,7 +6,7 @@ The crew (Keegan, Brady, Cooper, Ashton, Devin, Zach, Ryan, Will, Randy and Jake
 - **After games:** once a game is 3 hours past kickoff, it checks every 5 minutes until the final score is in, then marks the winner.
 - **Once a day:** around 6 AM Eastern it picks up next week's games and any time changes.
 
-It doesn't track live, in-progress scores. On Tuesdays it also refreshes team records and each team's top 3 players on offense and defense.
+It doesn't track live, in-progress scores. GitHub only runs a 5-minute schedule every few hours in practice, so the app also asks ESPN directly for any game that has kicked off but isn't final in `games.json` yet, and shows live and final scores on that phone right away. On Tuesdays it also refreshes team records and each team's top 3 players on offense and defense.
 
 ## How it fits together
 
