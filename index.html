@@ -429,7 +429,7 @@ function helmet(ab,flip){
   return svg;
 }
 // Bump this whenever index.html changes; open copies of the site notice and reload themselves.
-const APP_VERSION="2026-11-29-dogs3";
+const APP_VERSION="2026-11-30-livefinals";
 const $=id=>document.getElementById(id);
 const S={weeks:{},votes:{},teams:null,uid:null,owner:false,week:null,canVote:true,profiles:{},open:new Set(),ats:{},season:null};
 let db=null,user=null,toastT;
@@ -932,13 +932,36 @@ async function checkVersion(){
   }catch(e){}
 }
 let gotWeeks=false,lastGames="";
+// GitHub runs the results job only every few hours in practice, so the app also asks ESPN directly
+// for any game that has kicked off but isn't final in games.json yet. Only this phone's copy changes.
+const ESPN_SB="https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard",ESPN_AB={WSH:"WAS"};
+async function fillLive(o){
+  S.livePending=false;const now=Date.now();
+  for(const w of Object.values(o)){
+    const open=w.games.filter(g=>g.status==="scheduled"&&Date.parse(g.kickoff)<=now&&now-Date.parse(g.kickoff)<36*3600e3);
+    if(!open.length)continue;S.livePending=true;
+    const type=w.week>18?3:2,n=w.week>18?w.week-18:w.week,yr=S.season??new Date(Date.parse(w.games[0].kickoff)-180*864e5).getFullYear();
+    try{
+      const d=await fetch(`${ESPN_SB}?seasontype=${type}&week=${n}&dates=${yr}`,{cache:"no-store"}).then(r=>r.ok?r.json():null);if(!d)continue;
+      for(const ev of d.events||[]){const c=(ev.competitions||[])[0];if(!c)continue;
+        const H=c.competitors.find(t=>t.homeAway==="home"),A=c.competitors.find(t=>t.homeAway==="away");if(!H||!A)continue;
+        const h=ESPN_AB[H.team.abbreviation]||H.team.abbreviation,a=ESPN_AB[A.team.abbreviation]||A.team.abbreviation;
+        const g=open.find(x=>x.id===`w${w.week}-${a}-${h}`.toLowerCase());if(!g)continue;
+        const st=(c.status||ev.status||{}).type||{},sc={away:+A.score||0,home:+H.score||0};
+        if(st.completed){g.status="final";g.score=sc;g.winner=H.winner?"home":A.winner?"away":sc.home>sc.away?"home":sc.away>sc.home?"away":"tie";w.results[g.id]=g.winner;g.fromLive=true}
+        else if(st.state==="in"){g.status="live";g.score=sc}
+      }
+    }catch(e){}
+  }
+}
 async function loadGames(){
   try{
     const txt=await fetch("games.json?v="+Date.now(),{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.text()});
-    if(txt===lastGames)return;lastGames=txt;
+    if(txt===lastGames&&!S.livePending)return;lastGames=txt;
     const data=JSON.parse(txt);const o={};
     for(const w of data.weeks||[]){const results={};for(const g of w.games||[])if(g.winner)results[g.id]=g.winner;o["w"+w.week]={week:w.week,label:w.label,games:w.games||[],results}}
     for(const k in o){const w=o[k];w.lock=weekLockTime(w.games);for(const g of w.games){const k0=Date.parse(g.kickoff);g.onSlip=k0>=w.lock;g.lockAt=g.onSlip?w.lock:k0}}
+    await fillLive(o);
     S.weeks=o;S.season=data.season??null;if(!gotWeeks||S.week==null||!S.weeks["w"+S.week])S.week=pickDefaultWeek();gotWeeks=true;
     if(data.updated)$("updnote").textContent="Results last updated "+new Date(data.updated).toLocaleString([], {weekday:"short",hour:"numeric",minute:"2-digit"});
     render();
