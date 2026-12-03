@@ -1126,10 +1126,10 @@
      "away": "KC",
      "home": "LAR",
      "kickoff": "2026-12-04T01:15:00.000Z",
-     "spread": 2.5,
+     "spread": 1.5,
      "ml": {
-      "away": -127,
-      "home": 108
+      "away": -115,
+      "home": -103
      },
      "status": "scheduled"
     },
@@ -1138,10 +1138,10 @@
      "away": "CIN",
      "home": "CLE",
      "kickoff": "2026-12-06T18:00:00.000Z",
-     "spread": 6.5,
+     "spread": 7,
      "ml": {
-      "away": -306,
-      "home": 249
+      "away": -354,
+      "home": 284
      },
      "status": "scheduled"
     },
@@ -1152,8 +1152,8 @@
      "kickoff": "2026-12-06T18:00:00.000Z",
      "spread": 5.5,
      "ml": {
-      "away": -264,
-      "home": 216
+      "away": -245,
+      "home": 202
      },
      "status": "scheduled"
     },
@@ -1162,10 +1162,10 @@
      "away": "GB",
      "home": "NO",
      "kickoff": "2026-12-06T18:00:00.000Z",
-     "spread": 6.5,
+     "spread": 5.5,
      "ml": {
-      "away": -292,
-      "home": 238
+      "away": -278,
+      "home": 228
      },
      "status": "scheduled"
     },
@@ -1174,10 +1174,10 @@
      "away": "JAX",
      "home": "CHI",
      "kickoff": "2026-12-06T18:00:00.000Z",
-     "spread": -3.5,
+     "spread": -3,
      "ml": {
-      "away": 162,
-      "home": -193
+      "away": 135,
+      "home": -160
      },
      "status": "scheduled"
     },
@@ -1186,10 +1186,10 @@
      "away": "LAC",
      "home": "TB",
      "kickoff": "2026-12-06T18:00:00.000Z",
-     "spread": -7,
+     "spread": -6,
      "ml": {
-      "away": 301,
-      "home": -379
+      "away": 242,
+      "home": -297
      },
      "status": "scheduled"
     },
@@ -1200,8 +1200,8 @@
      "kickoff": "2026-12-06T18:00:00.000Z",
      "spread": 6.5,
      "ml": {
-      "away": -289,
-      "home": 236
+      "away": -316,
+      "home": 256
      },
      "status": "scheduled"
     },
@@ -1210,10 +1210,10 @@
      "away": "WAS",
      "home": "TEN",
      "kickoff": "2026-12-06T18:00:00.000Z",
-     "spread": 5.5,
+     "spread": 3.5,
      "ml": {
-      "away": -257,
-      "home": 212
+      "away": -213,
+      "home": 178
      },
      "status": "scheduled"
     },
@@ -1224,8 +1224,8 @@
      "kickoff": "2026-12-06T21:05:00.000Z",
      "spread": -16.5,
      "ml": {
-      "away": 970,
-      "home": -1780
+      "away": 810,
+      "home": -1380
      },
      "status": "scheduled"
     },
@@ -1236,8 +1236,8 @@
      "kickoff": "2026-12-06T21:05:00.000Z",
      "spread": 4.5,
      "ml": {
-      "away": -211,
-      "home": 176
+      "away": -219,
+      "home": 182
      },
      "status": "scheduled"
     },
@@ -1246,10 +1246,10 @@
      "away": "BUF",
      "home": "NE",
      "kickoff": "2026-12-06T21:25:00.000Z",
-     "spread": 9.5,
+     "spread": 8.5,
      "ml": {
-      "away": -508,
-      "home": 389
+      "away": -481,
+      "home": 371
      },
      "status": "scheduled"
     },
@@ -1258,10 +1258,10 @@
      "away": "CAR",
      "home": "MIN",
      "kickoff": "2026-12-06T21:25:00.000Z",
-     "spread": -6.5,
+     "spread": -7,
      "ml": {
-      "away": 234,
-      "home": -287
+      "away": 257,
+      "home": -317
      },
      "status": "scheduled"
     },
@@ -1272,8 +1272,8 @@
      "kickoff": "2026-12-07T01:20:00.000Z",
      "spread": 2.5,
      "ml": {
-      "away": -138,
-      "home": 118
+      "away": -133,
+      "home": 113
      },
      "status": "scheduled"
     },
@@ -1284,14 +1284,199 @@
      "kickoff": "2026-12-08T01:15:00.000Z",
      "spread": -6.5,
      "ml": {
-      "away": 244,
-      "home": -299
+      "away": 236,
+      "home": -289
+     },
+     "status": "scheduled"
+    }
+   ]
+  },
+  {
+   "week": 14,
+   "games": [
+    {
+     "id": "w14-min-ne",
+     "away": "MIN",
+     "home": "NE",
+     "kickoff": "2026-12-11T01:15:00.000Z",
+     "spread": 6.5,
+     "ml": {
+      "away": -294,
+      "home": 240
+     },
+     "status": "scheduled"
+    },
+    {
+     "id": "w14-atl-cle",
+     "away": "ATL",
+     "home": "CLE",
+     "kickoff": "2026-12-13T18:00:00.000Z",
+     "spread": -1.5,
+     "ml": {
+      "away": -102,
+      "home": -116
+     },
+     "status": "scheduled"
+    },
+    {
+     "id": "w14-chi-mia",
+     "away": "CHI",
+     "home": "MIA",
+     "kickoff": "2026-12-13T18:00:00.000Z",
+     "spread": 15.5,
+     "ml": {
+      "away": -1280,
+      "home": 780
+     },
+     "status": "scheduled"
+    },
+    {
+     "id": "w14-den-nyj",
+     "away": "DEN",
+     "home": "NYJ",
+     "kickoff": "2026-12-13T18:00:00.000Z",
+     "spread": 3.5,
+     "ml": {
+      "away": -176,
+      "home": 148
+     },
+     "status": "scheduled"
+    },
+    {
+     "id": "w14-hou-was",
+     "away": "HOU",
+     "home": "WAS",
+     "kickoff": "2026-12-13T18:00:00.000Z",
+     "spread": 2.5,
+     "ml": {
+      "away": -138,
+      "home": 117
+     },
+     "status": "scheduled"
+    },
+    {
+     "id": "w14-ind-phi",
+     "away": "IND",
+     "home": "PHI",
+     "kickoff": "2026-12-13T18:00:00.000Z",
+     "spread": -3.5,
+     "ml": {
+      "away": 155,
+      "home": -185
+     },
+     "status": "scheduled"
+    },
+    {
+     "id": "w14-kc-cin",
+     "away": "KC",
+     "home": "CIN",
+     "kickoff": "2026-12-13T18:00:00.000Z",
+     "spread": -1.5,
+     "ml": {
+      "away": 105,
+      "home": -124
+     },
+     "status": "scheduled"
+    },
+    {
+     "id": "w14-no-car",
+     "away": "NO",
+     "home": "CAR",
+     "kickoff": "2026-12-13T18:00:00.000Z",
+     "spread": -6.5,
+     "ml": {
+      "away": 239,
+      "home": -293
+     },
+     "status": "scheduled"
+    },
+    {
+     "id": "w14-tb-bal",
+     "away": "TB",
+     "home": "BAL",
+     "kickoff": "2026-12-13T18:00:00.000Z",
+     "spread": -1.5,
+     "ml": {
+      "away": 109,
+      "home": -128
+     },
+     "status": "scheduled"
+    },
+    {
+     "id": "w14-ten-det",
+     "away": "TEN",
+     "home": "DET",
+     "kickoff": "2026-12-13T18:00:00.000Z",
+     "spread": -12.5,
+     "ml": {
+      "away": 571,
+      "home": -820
+     },
+     "status": "scheduled"
+    },
+    {
+     "id": "w14-lac-lv",
+     "away": "LAC",
+     "home": "LV",
+     "kickoff": "2026-12-13T21:05:00.000Z",
+     "spread": -3,
+     "ml": {
+      "away": 141,
+      "home": -167
+     },
+     "status": "scheduled"
+    },
+    {
+     "id": "w14-lar-sf",
+     "away": "LAR",
+     "home": "SF",
+     "kickoff": "2026-12-13T21:25:00.000Z",
+     "spread": -3.5,
+     "ml": {
+      "away": 151,
+      "home": -180
+     },
+     "status": "scheduled"
+    },
+    {
+     "id": "w14-nyg-sea",
+     "away": "NYG",
+     "home": "SEA",
+     "kickoff": "2026-12-13T21:25:00.000Z",
+     "spread": -7,
+     "ml": {
+      "away": 263,
+      "home": -325
+     },
+     "status": "scheduled"
+    },
+    {
+     "id": "w14-buf-gb",
+     "away": "BUF",
+     "home": "GB",
+     "kickoff": "2026-12-14T01:20:00.000Z",
+     "spread": 3,
+     "ml": {
+      "away": -152,
+      "home": 128
+     },
+     "status": "scheduled"
+    },
+    {
+     "id": "w14-pit-jax",
+     "away": "PIT",
+     "home": "JAX",
+     "kickoff": "2026-12-15T01:15:00.000Z",
+     "spread": -7,
+     "ml": {
+      "away": 260,
+      "home": -321
      },
      "status": "scheduled"
     }
    ]
   }
  ],
- "updated": "2026-12-01T23:43:14.868Z",
- "scheduleChecked": "2026-12-01T23:43:14.868Z"
+ "updated": "2026-12-03T19:56:45.523Z",
+ "scheduleChecked": "2026-12-03T19:56:45.523Z"
 }
