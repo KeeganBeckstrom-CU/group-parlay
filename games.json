@@ -1145,8 +1145,8 @@
      "kickoff": "2026-12-06T18:00:00.000Z",
      "spread": 7,
      "ml": {
-      "away": -336,
-      "home": 270
+      "away": -342,
+      "home": 275
      },
      "status": "scheduled"
     },
@@ -1157,8 +1157,8 @@
      "kickoff": "2026-12-06T18:00:00.000Z",
      "spread": 6.5,
      "ml": {
-      "away": -317,
-      "home": 254
+      "away": -319,
+      "home": 258
      },
      "status": "scheduled"
     },
@@ -1167,10 +1167,10 @@
      "away": "GB",
      "home": "NO",
      "kickoff": "2026-12-06T18:00:00.000Z",
-     "spread": 5.5,
+     "spread": 6.5,
      "ml": {
-      "away": -273,
-      "home": 224
+      "away": -300,
+      "home": 244
      },
      "status": "scheduled"
     },
@@ -1181,8 +1181,8 @@
      "kickoff": "2026-12-06T18:00:00.000Z",
      "spread": -3,
      "ml": {
-      "away": 137,
-      "home": -162
+      "away": 145,
+      "home": -173
      },
      "status": "scheduled"
     },
@@ -1193,8 +1193,8 @@
      "kickoff": "2026-12-06T18:00:00.000Z",
      "spread": -6,
      "ml": {
-      "away": 242,
-      "home": -297
+      "away": 233,
+      "home": -285
      },
      "status": "scheduled"
     },
@@ -1203,10 +1203,10 @@
      "away": "SF",
      "home": "NYG",
      "kickoff": "2026-12-06T18:00:00.000Z",
-     "spread": 6.5,
+     "spread": 7.5,
      "ml": {
-      "away": -306,
-      "home": 249
+      "away": -357,
+      "home": 286
      },
      "status": "scheduled"
     },
@@ -1217,8 +1217,8 @@
      "kickoff": "2026-12-06T18:00:00.000Z",
      "spread": 3.5,
      "ml": {
-      "away": -200,
-      "home": 168
+      "away": -202,
+      "home": 169
      },
      "status": "scheduled"
     },
@@ -1229,8 +1229,8 @@
      "kickoff": "2026-12-06T21:05:00.000Z",
      "spread": -16.5,
      "ml": {
-      "away": 880,
-      "home": -1520
+      "away": 1040,
+      "home": -2100
      },
      "status": "scheduled"
     },
@@ -1241,8 +1241,8 @@
      "kickoff": "2026-12-06T21:05:00.000Z",
      "spread": 3.5,
      "ml": {
-      "away": -183,
-      "home": 154
+      "away": -207,
+      "home": 173
      },
      "status": "scheduled"
     },
@@ -1253,8 +1253,8 @@
      "kickoff": "2026-12-06T21:25:00.000Z",
      "spread": 8.5,
      "ml": {
-      "away": -498,
-      "home": 382
+      "away": -456,
+      "home": 355
      },
      "status": "scheduled"
     },
@@ -1265,8 +1265,8 @@
      "kickoff": "2026-12-06T21:25:00.000Z",
      "spread": -7,
      "ml": {
-      "away": 266,
-      "home": -329
+      "away": 263,
+      "home": -326
      },
      "status": "scheduled"
     },
@@ -1275,10 +1275,10 @@
      "away": "HOU",
      "home": "PIT",
      "kickoff": "2026-12-07T01:20:00.000Z",
-     "spread": 1.5,
+     "spread": 2.5,
      "ml": {
-      "away": -131,
-      "home": 112
+      "away": -129,
+      "home": 110
      },
      "status": "scheduled"
     },
@@ -1287,10 +1287,10 @@
      "away": "DAL",
      "home": "SEA",
      "kickoff": "2026-12-08T01:15:00.000Z",
-     "spread": -6.5,
+     "spread": -7,
      "ml": {
-      "away": 243,
-      "home": -298
+      "away": 270,
+      "home": -335
      },
      "status": "scheduled"
     }
@@ -1306,8 +1306,8 @@
      "kickoff": "2026-12-11T01:15:00.000Z",
      "spread": 6,
      "ml": {
-      "away": -281,
-      "home": 230
+      "away": -271,
+      "home": 222
      },
      "status": "scheduled"
     },
@@ -1330,8 +1330,8 @@
      "kickoff": "2026-12-13T18:00:00.000Z",
      "spread": 15.5,
      "ml": {
-      "away": -1300,
-      "home": 790
+      "away": -1320,
+      "home": 800
      },
      "status": "scheduled"
     },
@@ -1366,8 +1366,8 @@
      "kickoff": "2026-12-13T18:00:00.000Z",
      "spread": -3.5,
      "ml": {
-      "away": 155,
-      "home": -185
+      "away": 157,
+      "home": -187
      },
      "status": "scheduled"
     },
@@ -1391,7 +1391,7 @@
      "spread": -6.5,
      "ml": {
       "away": 240,
-      "home": -294
+      "home": -295
      },
      "status": "scheduled"
     },
@@ -1414,8 +1414,8 @@
      "kickoff": "2026-12-13T18:00:00.000Z",
      "spread": -12.5,
      "ml": {
-      "away": 566,
-      "home": -810
+      "away": 577,
+      "home": -830
      },
      "status": "scheduled"
     },
@@ -1426,8 +1426,8 @@
      "kickoff": "2026-12-13T21:05:00.000Z",
      "spread": -3,
      "ml": {
-      "away": 138,
-      "home": -164
+      "away": 139,
+      "home": -165
      },
      "status": "scheduled"
     },
@@ -1450,8 +1450,8 @@
      "kickoff": "2026-12-13T21:25:00.000Z",
      "spread": -7,
      "ml": {
-      "away": 257,
-      "home": -318
+      "away": 263,
+      "home": -326
      },
      "status": "scheduled"
     },
@@ -1462,8 +1462,8 @@
      "kickoff": "2026-12-14T01:20:00.000Z",
      "spread": 3,
      "ml": {
-      "away": -152,
-      "home": 128
+      "away": -150,
+      "home": 127
      },
      "status": "scheduled"
     },
@@ -1475,13 +1475,13 @@
      "spread": -7,
      "ml": {
       "away": 251,
-      "home": -310
+      "home": -309
      },
      "status": "scheduled"
     }
    ]
   }
  ],
- "updated": "2026-12-05T18:29:57.714Z",
- "scheduleChecked": "2026-12-05T18:29:57.714Z"
+ "updated": "2026-12-06T17:01:10.819Z",
+ "scheduleChecked": "2026-12-06T17:01:10.819Z"
 }
