@@ -1143,132 +1143,167 @@
      "away": "CIN",
      "home": "CLE",
      "kickoff": "2026-12-06T18:00:00.000Z",
+     "status": "final",
+     "score": {
+      "away": 10,
+      "home": 27
+     },
+     "winner": "home",
      "spread": 7,
      "ml": {
       "away": -342,
       "home": 275
-     },
-     "status": "scheduled"
+     }
     },
     {
      "id": "w13-det-atl",
      "away": "DET",
      "home": "ATL",
      "kickoff": "2026-12-06T18:00:00.000Z",
+     "status": "final",
+     "score": {
+      "away": 20,
+      "home": 12
+     },
+     "winner": "away",
      "spread": 6.5,
      "ml": {
       "away": -319,
       "home": 258
-     },
-     "status": "scheduled"
+     }
     },
     {
      "id": "w13-gb-no",
      "away": "GB",
      "home": "NO",
      "kickoff": "2026-12-06T18:00:00.000Z",
+     "status": "final",
+     "score": {
+      "away": 33,
+      "home": 20
+     },
+     "winner": "away",
      "spread": 6.5,
      "ml": {
       "away": -300,
       "home": 244
-     },
-     "status": "scheduled"
+     }
     },
     {
      "id": "w13-jax-chi",
      "away": "JAX",
      "home": "CHI",
      "kickoff": "2026-12-06T18:00:00.000Z",
+     "status": "final",
+     "score": {
+      "away": 9,
+      "home": 27
+     },
+     "winner": "home",
      "spread": -3,
      "ml": {
       "away": 145,
       "home": -173
-     },
-     "status": "scheduled"
+     }
     },
     {
      "id": "w13-lac-tb",
      "away": "LAC",
      "home": "TB",
      "kickoff": "2026-12-06T18:00:00.000Z",
+     "status": "final",
+     "score": {
+      "away": 12,
+      "home": 20
+     },
+     "winner": "home",
      "spread": -6,
      "ml": {
       "away": 233,
       "home": -285
-     },
-     "status": "scheduled"
+     }
     },
     {
      "id": "w13-sf-nyg",
      "away": "SF",
      "home": "NYG",
      "kickoff": "2026-12-06T18:00:00.000Z",
+     "status": "final",
+     "score": {
+      "away": 33,
+      "home": 23
+     },
+     "winner": "away",
      "spread": 7.5,
      "ml": {
       "away": -357,
       "home": 286
-     },
-     "status": "scheduled"
+     }
     },
     {
      "id": "w13-was-ten",
      "away": "WAS",
      "home": "TEN",
      "kickoff": "2026-12-06T18:00:00.000Z",
+     "status": "final",
+     "score": {
+      "away": 20,
+      "home": 27
+     },
+     "winner": "home",
      "spread": 3.5,
      "ml": {
       "away": -202,
       "home": 169
-     },
-     "status": "scheduled"
+     }
     },
     {
      "id": "w13-mia-den",
      "away": "MIA",
      "home": "DEN",
      "kickoff": "2026-12-06T21:05:00.000Z",
+     "status": "scheduled",
      "spread": -16.5,
      "ml": {
       "away": 1040,
       "home": -2100
-     },
-     "status": "scheduled"
+     }
     },
     {
      "id": "w13-phi-ari",
      "away": "PHI",
      "home": "ARI",
      "kickoff": "2026-12-06T21:05:00.000Z",
+     "status": "scheduled",
      "spread": 3.5,
      "ml": {
       "away": -207,
       "home": 173
-     },
-     "status": "scheduled"
+     }
     },
     {
      "id": "w13-buf-ne",
      "away": "BUF",
      "home": "NE",
      "kickoff": "2026-12-06T21:25:00.000Z",
+     "status": "scheduled",
      "spread": 8.5,
      "ml": {
       "away": -456,
       "home": 355
-     },
-     "status": "scheduled"
+     }
     },
     {
      "id": "w13-car-min",
      "away": "CAR",
      "home": "MIN",
      "kickoff": "2026-12-06T21:25:00.000Z",
+     "status": "scheduled",
      "spread": -7,
      "ml": {
       "away": 263,
       "home": -326
-     },
-     "status": "scheduled"
+     }
     },
     {
      "id": "w13-hou-pit",
@@ -1482,6 +1517,6 @@
    ]
   }
  ],
- "updated": "2026-12-06T17:01:10.819Z",
+ "updated": "2026-12-06T23:14:44.678Z",
  "scheduleChecked": "2026-12-06T17:01:10.819Z"
 }
