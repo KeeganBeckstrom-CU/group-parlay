@@ -1347,12 +1347,17 @@
      "away": "DAL",
      "home": "SEA",
      "kickoff": "2026-12-08T01:15:00.000Z",
+     "status": "final",
+     "score": {
+      "away": 10,
+      "home": 36
+     },
+     "winner": "home",
      "spread": -7,
      "ml": {
       "away": 270,
       "home": -335
-     },
-     "status": "scheduled"
+     }
     }
    ]
   },
@@ -1542,6 +1547,6 @@
    ]
   }
  ],
- "updated": "2026-12-07T15:48:52.017Z",
+ "updated": "2026-12-08T04:40:14.671Z",
  "scheduleChecked": "2026-12-07T15:48:52.017Z"
 }
