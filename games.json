@@ -1539,7 +1539,12 @@
      "away": "LAC",
      "home": "LV",
      "kickoff": "2026-12-13T21:05:00.000Z",
-     "status": "scheduled",
+     "status": "final",
+     "score": {
+      "away": 41,
+      "home": 18
+     },
+     "winner": "away",
      "spread": -3,
      "ml": {
       "away": 146,
@@ -1551,7 +1556,12 @@
      "away": "LAR",
      "home": "SF",
      "kickoff": "2026-12-13T21:25:00.000Z",
-     "status": "scheduled",
+     "status": "final",
+     "score": {
+      "away": 12,
+      "home": 27
+     },
+     "winner": "home",
      "spread": -5.5,
      "ml": {
       "away": 207,
@@ -1563,7 +1573,12 @@
      "away": "NYG",
      "home": "SEA",
      "kickoff": "2026-12-13T21:25:00.000Z",
-     "status": "scheduled",
+     "status": "final",
+     "score": {
+      "away": 10,
+      "home": 38
+     },
+     "winner": "home",
      "spread": -9.5,
      "ml": {
       "away": 366,
@@ -1575,12 +1590,17 @@
      "away": "BUF",
      "home": "GB",
      "kickoff": "2026-12-14T01:20:00.000Z",
+     "status": "final",
+     "score": {
+      "away": 40,
+      "home": 37
+     },
+     "winner": "away",
      "spread": 2.5,
      "ml": {
       "away": -144,
       "home": 122
-     },
-     "status": "scheduled"
+     }
     },
     {
      "id": "w14-pit-jax",
@@ -1794,6 +1814,6 @@
    ]
   }
  ],
- "updated": "2026-12-13T23:24:27.802Z",
+ "updated": "2026-12-14T10:55:10.444Z",
  "scheduleChecked": "2026-12-13T23:24:27.802Z"
 }
