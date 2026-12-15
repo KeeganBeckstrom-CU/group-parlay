@@ -1607,12 +1607,17 @@
      "away": "PIT",
      "home": "JAX",
      "kickoff": "2026-12-15T01:15:00.000Z",
+     "status": "final",
+     "score": {
+      "away": 9,
+      "home": 27
+     },
+     "winner": "home",
      "spread": -6.5,
      "ml": {
       "away": 244,
       "home": -299
-     },
-     "status": "scheduled"
+     }
     }
    ]
   },
@@ -1814,6 +1819,6 @@
    ]
   }
  ],
- "updated": "2026-12-14T10:55:10.444Z",
+ "updated": "2026-12-15T08:19:34.428Z",
  "scheduleChecked": "2026-12-13T23:24:27.802Z"
 }
