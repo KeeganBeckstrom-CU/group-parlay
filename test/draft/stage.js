@@ -29,6 +29,7 @@ export function createStage(el){
   const sfx={
     // the crowd, murmur, whoosh and shutter sounds were made from filtered noise and read as static, so they are silent now
     roar(){},murmur(){},shutter(){},whoosh(){},
+    thump(){const a=audio();if(!a||S.skipping)return;const t=a.currentTime;for(const d of [0,.22]){const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.setValueAtTime(70,t+d);o.frequency.exponentialRampToValueAtTime(42,t+d+.16);g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(d?.22:.32,t+d+.015);g.gain.exponentialRampToValueAtTime(.0001,t+d+.2);o.connect(g).connect(a.destination);o.start(t+d);o.stop(t+d+.22)}},
     sting(){const a=audio();if(!a||S.skipping)return;const t=a.currentTime;[[220,0],[330,.09],[440,.18],[660,.27],[880,.36]].forEach(([f,d])=>{for(const m of [1,2.005]){const o=a.createOscillator(),g=a.createGain();o.type=m===1?'sawtooth':'triangle';o.frequency.value=f*m;const lp=a.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2400;g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.07/m,t+d+.03);g.gain.exponentialRampToValueAtTime(.0001,t+d+1.6);o.connect(lp).connect(g).connect(a.destination);o.start(t+d);o.stop(t+d+1.7)}});
       const o=a.createOscillator(),g=a.createGain();o.frequency.setValueAtTime(90,t);o.frequency.exponentialRampToValueAtTime(38,t+.9);g.gain.setValueAtTime(.35,t);g.gain.exponentialRampToValueAtTime(.0001,t+1.2);o.connect(g).connect(a.destination);o.start(t);o.stop(t+1.3)}
   };

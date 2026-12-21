@@ -2,9 +2,9 @@
 
 A draft-night show for the Dynasty PPR league: pre-draft meetings, a weighted lottery and a live draft on a 3D stage.
 
-This folder is a **test copy**. It is not linked from the Group Parlay app and does not touch its files or its Firebase data. Once the repo's main branch has it, it is served at `/group-parlay/draft-test/`.
+This folder is a **test copy**. It is not linked from the Group Parlay app and does not touch its files or its Firebase data. Once the repo's main branch has it, the test home screen is at `/group-parlay/test/` and this app is at `/group-parlay/test/draft/`.
 
-Everything is saved in the browser you open it in (nothing is shared between devices yet).
+The show is saved in the browser that runs it. When Keegan turns on sharing in Setup, phones can follow at `test/draft/?phone` and send picks. That uses the `draft` and `draftPicks` sections of `firestore.rules`.
 
 | File | What it is |
 |---|---|
