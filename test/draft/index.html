@@ -304,7 +304,7 @@ function showUp(){const o=baseOrder(),teams=o.map(id=>{const t=team(id);return{n
   if(S.phase==='draft'&&S.picks.length<total()){const k=S.picks.length,s=slot(k),t=team(s.teamId);clock={team:o.indexOf(s.teamId),pick:k+1,round:s.round};
     otc.hidden=false;otc.style.setProperty('--tc',t.color);$('#oround').textContent=`Rd ${s.round} · Pick ${k+1}`;$('#obadge').innerHTML=badge(t,Math.max(30,$('#stage').clientWidth*.045));$('#oteam').textContent=t.name;$('#opick').textContent=t.mgr?'Manager · '+t.mgr:'';
     const tk=new Set(S.picks.map(p=>p.n)),best=pool().filter(p=>!tk.has(p.n)).slice(0,6);av.hidden=!best.length;av.innerHTML='<div class="ah">Best available</div>'+best.map((p,i)=>`<div class="r"><i>${i+1}</i><u>${esc(p.p)}</u><span>${esc(p.n)}</span></div>`).join('')}
-  else if(S.phase==='lotto'&&S.lotto&&S.lotto.revealed>0&&S.lotto.revealed<N()){otc.hidden=true;const lv=liveOdds(),n=N(),left=S.lotto.order.slice(0,n-S.lotto.revealed);av.hidden=false;
+  else if(S.phase==='lotto'&&S.lotto&&S.lotto.revealed>0&&S.lotto.revealed<N()&&!shownSet().has(1)){otc.hidden=true;const lv=liveOdds(),n=N(),left=leftIds();av.hidden=false;
     av.innerHTML='<div class="ah">Still in play</div>'+S.teams.slice(0,n).filter(t=>left.includes(t.id)).map(t=>`<div class="r">${badge(t,18)}<span style="flex:1;overflow:hidden;text-overflow:ellipsis">${esc(t.name)}</span><u style="width:auto">${lv[t.id].toFixed(0)}%</u></div>`).join('')}
   else{otc.hidden=true;av.hidden=true}
   const ordered=S.lotto&&S.lotto.revealed>=N(),sur=n=>{const w=String(n).replace(/\s+(jr\.?|sr\.?|ii|iii|iv)$/i,'').split(' ');return w.length>1?w.slice(1).join(' '):n};
@@ -312,7 +312,7 @@ function showUp(){const o=baseOrder(),teams=o.map(id=>{const t=team(id);return{n
   ST.setShow({teams,clock,board});
   const inLot=S.phase==='lotto'&&S.lotto&&S.lotto.revealed<N(),nL=N();
   ST.setMachine(S.phase==='lotto'&&(S.reveal||'card')==='balls',S.teams.slice(0,nL).flatMap((t,i)=>Array(Math.max(1,Math.round(pcts()[i]/100*30))).fill(t.color)));
-  ST.setReps(inLot&&S.reps!==false?S.teams.slice(0,nL).filter(t=>S.lotto.order.slice(0,nL-S.lotto.revealed).includes(t.id)).map(t=>({key:t.id,style:+t.id.slice(1)||0})):[])}
+  ST.setReps(inLot&&S.reps!==false?S.teams.slice(0,nL).filter(t=>leftIds().includes(t.id)).map(t=>({key:t.id,style:+t.id.slice(1)||0})):[])}
 function subs(who,line){const s=$('#subs');if(!line){s.hidden=true;return}s.hidden=false;s.innerHTML=`<b>${esc(who)}</b>${esc(line)}`}
 async function say(text,ms){const v=T();if(S.voice&&v&&!ST.state.skipping){await Promise.race([v.speak(text,vopts()).catch(()=>{}),ST.wait(14000)])}else await ST.wait(ms)}
 // One announcement, read as a single reading so the name can never be dropped: the lead-in, then the name.
@@ -336,7 +336,7 @@ function ticker(){let items=[];const o=baseOrder();
   let raw=null;$('#tlabel').textContent=S.phase==='draft'?'Draft order':S.phase==='done'?'Results':'Draft wire';
   if(S.phase==='draft'){const k=S.picks.length;raw=[];for(let i=Math.max(0,k-3);i<Math.min(total(),k+12);i++){const s=slot(i),t=team(s.teamId),p=S.picks[i];raw.push(`<span class="o${i===k?' now':''}">${badge(t,22)}<b>${i===k?'ON THE CLOCK':s.round+'.'+String(s.inRound).padStart(2,'0')}</b> ${esc(p?p.n:t.name)}</span>`)}}
   else if(S.phase==='done')raw=S.picks.map((p,i)=>{const s=slot(i),t=team(p.teamId);return `<span class="o">${badge(t,22)}<b>${s.round}.${String(s.inRound).padStart(2,'0')}</b> ${esc(p.n)}</span>`});
-  else if(S.lotto&&S.lotto.revealed){const n=N();for(let p=n;p>n-S.lotto.revealed;p--)items.push(`PICK ${p}  ${team(S.lotto.order[p-1]).name}`);items.push(`${n-S.lotto.revealed} CARDS STILL SEALED`)}
+  else if(S.lotto&&S.lotto.revealed){const n=N();for(const p of revSeq(n).slice(0,S.lotto.revealed))items.push(`PICK ${p}  ${team(S.lotto.order[p-1]).name}`);items.push(`${n-S.lotto.revealed} CARDS STILL SEALED`)}
   else{const p=pcts();items=S.teams.slice(0,N()).map((t,i)=>`${t.name}  ${p[i].toFixed(1)}% AT #1`)}
   const h=raw?raw.join(''):items.map(x=>`<span>${esc(x)}</span>`).join('');$('#tick').innerHTML=h+h;$('#tick').style.animationDuration=Math.max(30,(raw||items).length*6)+'s'}
 function idle(){
@@ -364,7 +364,7 @@ let fb=null,me=null,pushT=null,lastPush='',pendingD=null,lastNow=0;
 const pubState=()=>{const L=S.lotto,n=N(),small=u=>u&&u.length<200000?u:'';return{v:2,league:S.league,year:S.year,logo:small(S.logo),phase:S.phase,rounds:S.rounds,n,
   teams:S.teams.map(t=>({id:t.id,name:t.name,mgr:t.mgr||'',color:t.color,pid:t.pid||'',logo:small(t.logo)})),balls:Object.fromEntries(S.teams.slice(0,n).map((t,i)=>[t.id,balls(i)])),
   reveal:S.reveal||'card',reps:S.reps!==false,suspense:+S.suspense||0,firsts:S.firsts||{},
-  lotto:L?{n,revealed:L.revealed,shown:L.order.slice(n-L.revealed)}:null,now:S.nowPick||null,at:Date.now()}};
+  lotto:L?{n,revealed:L.revealed,shown:Object.fromEntries(revSeq(n).slice(0,L.revealed).map(p=>[p,L.order[p-1]]))}:null,now:S.nowPick||null,at:Date.now()}};
 function pushShared(){if(!fb||me!=='keegan'||!S.share||WATCH)return;clearTimeout(pushT);pushT=setTimeout(()=>{const d=pubState(),sig=JSON.stringify({...d,at:0});if(sig===lastPush)return;lastPush=sig;fb.doc('draft/state').set(d).catch(e=>console.warn('share',e&&e.code))},250)}
 async function fbInit(){const cfg=window.FIREBASE_CONFIG;if(!window.firebase||!cfg||!cfg.apiKey){if(WATCH)watchNote('This page could not reach the league database. Check your connection and reload.');return}
   try{if(!firebase.apps.length)firebase.initializeApp(cfg);fb=firebase.firestore();await firebase.auth().signInAnonymously();const uid=firebase.auth().currentUser.uid;const l=await fb.doc('links/'+uid).get();me=l.exists?l.data().pid:null}catch(e){console.warn('firebase',e)}
@@ -381,9 +381,9 @@ function applyRemote(){const D=pendingD;if(!D){watchNote('Waiting for the commis
   S.league=D.league;S.year=D.year;S.logo=D.logo||'';S.rounds=D.rounds||3;S.teams=D.teams.map(t=>({...t}));S.lottoN=D.n||(D.lotto&&D.lotto.n)||S.teams.length;S.odds='custom';S.custom=D.balls||{};S.bonus=false;
   S.reveal=D.reveal||'card';S.reps=D.reps!==false;S.suspense=D.suspense||0;S.firsts=D.firsts||{};S.phase='lotto';
   const n=N(),ids=S.teams.slice(0,n).map(t=>t.id);
-  if(D.lotto){const shown=D.lotto.shown||[];let rest=ids.filter(id=>!shown.includes(id));const nw=D.now&&rest.includes(D.now.id)?D.now.id:null;if(nw)rest=rest.filter(id=>id!==nw).concat(nw);S.lotto={order:rest.concat(shown),revealed:D.lotto.revealed}}else S.lotto=null;
+  if(D.lotto){const shown=D.lotto.shown||{},order=Array(n).fill(null);for(const p in shown)if(+p>=1&&+p<=n)order[p-1]=shown[p];if(D.now&&D.now.k>=1&&D.now.k<=n&&!order[D.now.k-1]&&!order.includes(D.now.id))order[D.now.k-1]=D.now.id;const rest=ids.filter(id=>!order.includes(id));for(let i=0;i<n;i++)if(!order[i])order[i]=rest.shift();S.lotto={order,revealed:D.lotto.revealed}}else S.lotto=null;
   watchMsg=D.lotto?'':'The lottery has not been drawn yet.';brandUp();render();
-  if(D.now&&D.now.at>lastNow&&S.lotto&&S.lotto.revealed<n&&n-S.lotto.revealed===D.now.k&&S.lotto.order[D.now.k-1]===D.now.id){const fresh=Date.now()-D.now.at<30000;lastNow=D.now.at;if(fresh)revealNext(true)}}
+  if(D.now&&D.now.at>lastNow&&S.lotto&&S.lotto.revealed<n&&revSeq(n)[S.lotto.revealed]===D.now.k&&S.lotto.order[D.now.k-1]===D.now.id){const fresh=Date.now()-D.now.at<30000;lastNow=D.now.at;if(fresh)revealNext(true)}}
 /* ---------- presenter mode, shortcuts, pick timer ---------- */
 const primary=()=>['lrev','lrun','ldraft','mgo','pick'].map(i=>document.getElementById(i)).find(b=>b&&!b.disabled);
 function pbar(){const el=$('#pbar'),p=primary(),ph=S.phase;let h='';
@@ -519,7 +519,7 @@ function rMeet(){
 
 // chance each still-sealed team has at #1, given the picks already revealed (exact, by building up every order of the sealed teams)
 function liveOdds(){const n=N(),L=S.lotto,ids=S.teams.slice(0,n).map(t=>t.id),w=Object.fromEntries(ids.map((id,i)=>[id,Math.max(balls(i),1e-6)])),W=ids.reduce((a,id)=>a+w[id],0);
-  const U=L?L.order.slice(0,n-L.revealed):ids,m=U.length,out={};if(m>13){const p=pcts();ids.forEach((id,i)=>out[id]=p[i]);return out}
+  const U=L?leftIds():ids,m=U.length,out={};if(m>13){const p=pcts();ids.forEach((id,i)=>out[id]=p[i]);return out}
   let tot=0;for(let x=0;x<m;x++){const h=new Float64Array(1<<m),ws=new Float64Array(1<<m);for(let k=1;k<1<<m;k++){const lb=k&-k,i=31-Math.clz32(lb);ws[k]=ws[k^lb]+w[U[i]]}
     h[1<<x]=w[U[x]]/W;for(let k=1;k<1<<m;k++){if(!(k>>x&1)||k===(1<<x))continue;let s=0;for(let i=0;i<m;i++){if(i===x||!(k>>i&1))continue;const pv=k^(1<<i);if(h[pv])s+=h[pv]*w[U[i]]/(W-ws[pv])}h[k]=s}
     out[U[x]]=h[(1<<m)-1];tot+=out[U[x]]}
@@ -527,6 +527,10 @@ function liveOdds(){const n=N(),L=S.lotto,ids=S.teams.slice(0,n).map(t=>t.id),w=
 function simulate(runs=10000){const n=N(),ws=S.teams.slice(0,n).map((t,i)=>Math.max(balls(i),1e-6)),c=Array.from({length:n},()=>new Uint32Array(n));
   for(let r=0;r<runs;r++){const bag=ws.map((w,i)=>[i,w]);for(let p=0;p<n;p++){let x=rand()*bag.reduce((a,b)=>a+b[1],0),k=0;while(k<bag.length-1&&(x-=bag[k][1])>=0)k++;c[bag[k][0]][p]++;bag.splice(k,1)}}
   return `<div class="scroll" style="margin-top:10px"><table><thead><tr><th>Team</th>${c.map((_,p)=>`<th class="r">#${p+1}</th>`).join('')}</tr></thead><tbody>${S.teams.slice(0,n).map((t,i)=>`<tr><td>${esc(abbr(t.name))} <span class="note">${esc(t.name)}</span></td>${[...c[i]].map(v=>`<td class="r num">${(v/runs*100).toFixed(0)}%</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="note" style="margin-top:6px">${runs.toLocaleString()} practice lotteries. Each number is how often that team landed on that pick.</p>`}
+// reveal order: last lottery pick up to third, then first overall, then the leftover second pick straight after
+const revSeq=n=>{const a=[];for(let p=n;p>=3;p--)a.push(p);a.push(1);if(n>=2)a.push(2);return a};
+const shownSet=()=>new Set(S.lotto?revSeq(N()).slice(0,S.lotto.revealed):[]);
+const leftIds=()=>{const sh=shownSet();return S.lotto?S.lotto.order.slice(0,N()).filter((_,i)=>!sh.has(i+1)):[]};
 function runLottery(){let bag=S.teams.slice(0,N()).map((t,i)=>({id:t.id,w:Math.max(balls(i),1e-6)})),order=[];
   while(bag.length){let r=rand()*bag.reduce((a,c)=>a+c.w,0),k=0;while(k<bag.length-1&&(r-=bag[k].w)>=0)k++;order.push(bag.splice(k,1)[0].id)}
   S.lotto={order,revealed:0};S.picks=[];S.trades={};(S.drawLog=S.drawLog||[]).push(Date.now());
@@ -550,9 +554,14 @@ function resultsCard(){const n=N(),L=S.lotto,W=1080,rh=104,H=250+n*rh+70,c=docum
   g.textAlign='center';g.fillStyle='#9fb1cf';g.font='600 22px Barlow,system-ui,sans-serif';g.fillText('Arrows show the move from each team\'s seed',W/2,H-44);
   return Promise.all(jobs).then(()=>c)}
 // reveal the next lottery pick. On the commissioner's screen this also tells the phones to play it; in watch mode it only plays.
-async function revealNext(watch){const L=S.lotto,n=N(),next=n-L.revealed;if(busy||next<1)return;
+async function revealNext(watch){const L=S.lotto,n=N(),next=revSeq(n)[L.revealed],quick=next===2&&L.revealed>0;if(busy||!next)return;
   if(!watch){S.nowPick={k:next,id:L.order[next-1],at:Date.now()};save()}
   const t=team(L.order[next-1]),lab=next===1?'First Pick':ord(next)+' Pick',ow=firstOwner(t.id),sus=+S.suspense||0;begin();
+  if(quick){ // the last card is already known, so it goes straight up with one short line
+      screen(ord(next)+' pick',t.name,ow?'Pick goes to '+ow.name:t.mgr?'Manager · '+t.mgr:'');
+      lower(String(next),t.name,[moveText(t.id,next),ow?'pick goes to '+ow.name:t.mgr].filter(Boolean).join(' · '),t,'Pick');
+      await say(`Which leaves the ${ord(next)} pick to ${t.name}.`,2200);await ST.wait(600)}
+  else{
       screen(`${S.year} ${S.league} lottery`,lab,'goes to…');
       await ST.announce();if((S.reveal||'card')==='balls')await ST.drawBall(t.color);await ST.showCard(lab,S.reveal||'card');
       let fl=null;const lead=next===1?`And the first overall pick in the ${S.year} ${S.league} draft goes to`:`The ${ord(next)} pick goes to`,show=()=>{
@@ -563,15 +572,15 @@ async function revealNext(watch){const L=S.lotto,n=N(),next=n-L.revealed;if(busy
       else await announce(lead,t.name+'.',show,1800);
       await fl;await ST.wait(1500);
       if(S.reps!==false&&next!==1)await ST.react(t.id,(S.teams.findIndex(x=>x.id===t.id)+1-next)>0||next<=3?'up':'down');
-      if(next===1)await ST.walkOn(t.color,true,+t.id.slice(1)||0);
-  if(watch){end();applyRemote()}else{L.revealed++;save();end();render()}}
+      if(next===1)await ST.walkOn(t.color,true,+t.id.slice(1)||0);}
+  if(watch){end();applyRemote()}else{L.revealed++;save();end();render();if(next===1&&L.revealed<n)revealNext(false)}}
 function rLotto(){
-  const n=N(),L=S.lotto,rev=L?L.revealed:0,next=n-rev,log=S.drawLog||[],tm=x=>new Date(x).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
-  let rows='';if(L)for(let p=n;p>=1;p--){const shown=p>n-rev,t=team(L.order[p-1]),ow=shown&&firstOwner(t.id);rows+=`<tr><td class="num"><b>${p}</b></td><td>${shown?`${badge(t,20)} ${esc(t.name)}${ow?` <span class="tag g">to ${esc(abbr(ow.name))}</span>`:''}`:'<span class="note">Sealed</span>'}</td><td>${shown?esc(t.mgr):''}</td><td class="r">${shown?moveTag(t.id,p):''}</td></tr>`}
-  const live=L&&rev<n?liveOdds():null,p0=pcts(),left=L?L.order.slice(0,n-rev):[];
+  const n=N(),L=S.lotto,rev=L?L.revealed:0,next=revSeq(n)[rev]||0,shn=shownSet(),log=S.drawLog||[],tm=x=>new Date(x).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
+  let rows='';if(L)for(let p=n;p>=1;p--){const shown=shn.has(p),t=team(L.order[p-1]),ow=shown&&firstOwner(t.id);rows+=`<tr><td class="num"><b>${p}</b></td><td>${shown?`${badge(t,20)} ${esc(t.name)}${ow?` <span class="tag g">to ${esc(abbr(ow.name))}</span>`:''}`:'<span class="note">Sealed</span>'}</td><td>${shown?esc(t.mgr):''}</td><td class="r">${shown?moveTag(t.id,p):''}</td></tr>`}
+  const live=L&&rev<n&&!shn.has(1)?liveOdds():null,p0=pcts(),left=leftIds();
   $('#panel').innerHTML=`<div class="cols"><div class="card"><h2>Draft lottery</h2>
   ${WATCH?`<p class="hint">${watchMsg?esc(watchMsg):rev<n?'You are watching live. Each pick plays here when the commissioner reveals it.':'The lottery is complete.'}</p><div class="row"><button class="btn ghost sm" id="wsound">Turn sound on</button>${rev>=n&&L?'<a class="btn sm" href="../room/" style="text-decoration:none">Open the draft room</a>':''}<a class="btn ghost sm" href="../" style="text-decoration:none">Home</a></div>`:!L?`<p class="hint">Balls follow the odds set in Setup. Each pick is drawn in turn and a team that is drawn leaves the machine. Results stay sealed until you reveal them.</p><button class="btn" id="lrun">Draw the lottery</button>`
-   :rev<n?`<p class="hint">The draw is locked in. Reveal from the last lottery pick up to first overall.</p><button class="btn" id="lrev">Reveal the ${next===1?'first overall pick':ord(next)+' pick'}</button>`
+   :rev<n?`<p class="hint">The draw is locked in. Reveal from the last lottery pick up to third, then first overall. The second pick follows right after.</p><button class="btn" id="lrev">Reveal the ${next===1?'first overall pick':ord(next)+' pick'}</button>`
    :`<p class="hint">The order is set. ${esc(team(L.order[0]).name)} picks first.</p><div class="row"><button class="btn" id="ldraft">Start the draft</button><button class="btn ghost sm" id="lcard">Make a results picture</button><button class="btn ghost sm" id="lredo">Redraw lottery</button></div>`}
   ${log.length?`<p class="note" style="margin:10px 0 0">Draw log: this lottery has been drawn <b>${log.length}</b> time${log.length>1?'s':''} (${log.slice(-6).map(tm).join(', ')}). Everyone can see if it was redone.</p>`:''}
   <div id="cardbox"></div>
