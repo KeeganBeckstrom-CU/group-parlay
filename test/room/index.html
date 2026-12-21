@@ -8,6 +8,7 @@
 <link rel="icon" type="image/svg+xml" href="../../icons/logo.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800;900&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="../draft/logos.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -78,7 +79,7 @@ K:"Brandon Aubrey|Cameron Dicker|Jake Bates|Ka'imi Fairbairn|Chris Boswell|Harri
 const RANKW={RB:2,WR:1.75,QB:5.5,TE:6.5,K:9};
 const DEFAULT_POOL=Object.entries(POOL_SRC).flatMap(([p,s])=>s.split('|').map((n,i)=>({n,p,r:i*RANKW[p]+(p==='K'?170:p==='QB'?18:p==='TE'?14:0)}))).sort((a,b)=>a.r-b.r).map(({n,p})=>({n,p}));
 const abbr=n=>{const c=String(n||'').replace(/^team\s+/i,''),w=c.split(/\s+/).map(x=>(x.match(/[\p{L}\p{N}]/u)||[''])[0]).filter(Boolean),one=(c.match(/[\p{L}\p{N}]/gu)||['?']);return (w.length>1?w.slice(0,3).join(''):one.slice(0,3).join('')).toUpperCase()};
-const badge=(t,px=28)=>{const a=abbr(t.name);if(t.logo)return `<span class="bdg lg" style="width:${px}px;height:${px}px;border-color:${esc(t.color)};background-image:url(${esc(t.logo)})"></span>`;return `<svg class="bdg" width="${px}" height="${px}" viewBox="0 0 40 40" aria-hidden="true"><path d="M5 3h30v18c0 9-7 13-15 16C12 34 5 30 5 21z" fill="${esc(t.color)}" stroke="#fff" stroke-opacity=".9" stroke-width="2"/><text x="20" y="26" text-anchor="middle" font-family="Big Shoulders Display,Arial Narrow,Impact,sans-serif" font-weight="900" font-size="${a.length>2?13:16}" fill="#fff" stroke="#000" stroke-opacity=".5" stroke-width="2.4" paint-order="stroke">${esc(a)}</text></svg>`};
+const badge=(t,px=28)=>{const a=abbr(t.name),logo=t.logo||(window.TEAM_LOGOS||{})[String(t.mgr||'').trim().toLowerCase()];if(logo)return `<span class="bdg lg" style="width:${px}px;height:${px}px;border-color:${esc(t.color)};background-image:url(${esc(logo)})"></span>`;return `<svg class="bdg" width="${px}" height="${px}" viewBox="0 0 40 40" aria-hidden="true"><path d="M5 3h30v18c0 9-7 13-15 16C12 34 5 30 5 21z" fill="${esc(t.color)}" stroke="#fff" stroke-opacity=".9" stroke-width="2"/><text x="20" y="26" text-anchor="middle" font-family="Big Shoulders Display,Arial Narrow,Impact,sans-serif" font-weight="900" font-size="${a.length>2?13:16}" fill="#fff" stroke="#000" stroke-opacity=".5" stroke-width="2.4" paint-order="stroke">${esc(a)}</text></svg>`};
 
 let db=null,me=null,D=null,tab='players',q='',filt='ALL',sel=null,busy=false,msg='',lastTurnKey='';
 const ref=()=>db.doc('draftroom/main');
