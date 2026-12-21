@@ -36,6 +36,11 @@ a.door .go{margin-top:auto;font-family:var(--num);font-weight:600;font-size:26px
 .sub{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px}
 .sub a{font-family:var(--cond);font-weight:700;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);border:1px solid var(--line);border-radius:999px;padding:6px 12px;text-decoration:none}
 .sub a:hover{border-color:var(--gold)}
+.ch{margin:30px 0 0;font-family:var(--cond);font-weight:700;letter-spacing:.28em;font-size:13px;color:var(--gold);text-transform:uppercase}
+.sub a.big{border-radius:12px;padding:12px 16px;font-size:16px;color:#fff;background:rgba(255,255,255,.05);display:grid;gap:3px;min-width:240px;flex:1}
+.sub a.big small{font-family:var(--body);font-weight:500;font-size:13px;letter-spacing:0;text-transform:none;color:var(--muted)}
+.live{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;font-family:var(--cond);font-weight:700;font-size:12px;letter-spacing:.12em;vertical-align:middle;background:rgba(255,255,255,.1);color:#fff}
+.live.on{background:var(--red)}.live.ok{background:#1f7a4d}
 footer{margin-top:28px;color:var(--muted);font-size:13px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -48,13 +53,13 @@ footer{margin-top:28px;color:var(--muted);font-size:13px}
   </header>
   <nav aria-label="Sections">
     <a class="door" href="draft/?watch" style="--tc:#ffc72c">
-      <span class="k">Dynasty league · live</span>
+      <span class="k">Dynasty league · live <span class="live" id="st-lot" hidden></span></span>
       <h2>Join Lottery</h2>
       <p>Watch the draft lottery live on your phone. Each pick plays here the moment the commissioner reveals it.</p>
       <span class="go">Join the lottery →</span>
     </a>
     <a class="door" href="room/" style="--tc:#4cc38a">
-      <span class="k">Dynasty league · the draft</span>
+      <span class="k">Dynasty league · the draft <span class="live" id="st-room" hidden></span></span>
       <h2>Draft Room</h2>
       <p>Everyone drafts from their own phone. Sign in, wait for your turn, make your pick.</p>
       <span class="go">Enter the room →</span>
@@ -66,11 +71,26 @@ footer{margin-top:28px;color:var(--muted);font-size:13px}
       <span class="go">Go vote →</span>
     </a>
   </nav>
-  <div class="sub"><a href="draft/">Commissioner: run the lottery</a></div>
+  <h3 class="ch">Commissioner</h3>
+  <div class="sub">
+    <a class="big" href="draft/?setup">⚙ Settings<small>Teams, who owns each one, lottery odds</small></a>
+    <a class="big" href="draft/">▶ Run the lottery<small>The stage you control. Phones follow along.</small></a>
+  </div>
 </div>
+<script src="firebase-config.js"></script>
+<script>
+// Live status on the doors: is the lottery running, is the draft room open. Read-only; loaded after the page shows.
+(function(){const cfg=window.FIREBASE_CONFIG;if(!cfg||!cfg.apiKey)return;const add=u=>new Promise((ok,no)=>{const s=document.createElement("script");s.src=u;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+  const base="https://www.gstatic.com/firebasejs/10.12.2/firebase-";
+  add(base+"app-compat.js").then(()=>add(base+"firestore-compat.js")).then(()=>{firebase.initializeApp(cfg);const db=firebase.firestore(),set=(id,t,c)=>{const e=document.getElementById(id);e.hidden=!t;e.textContent=t;e.className="live"+(c?" "+c:"")};
+    db.doc("draft/state").onSnapshot(d=>{const D=d.exists?d.data():null,L=D&&D.lotto,n=D&&D.n,fresh=D&&Date.now()-D.at<6*36e5;
+      set("st-lot",!L?"Not started":L.revealed>=n?"Results are in":fresh?"Live now":"Not started",L&&L.revealed<n&&fresh?"on":L&&L.revealed>=n?"ok":"")},()=>{});
+    db.doc("draftroom/main").onSnapshot(d=>{const R=d.exists?d.data():null;if(!R)return set("st-room","Not open yet","");const tot=R.rounds*R.teams.length,k=(R.picks||[]).length;
+      set("st-room",k>=tot?"Draft complete":"Open · pick "+(k+1)+" of "+tot,k>=tot?"ok":"on")},()=>{})}).catch(()=>{})})();
+</script>
 <script>
 // Self-update, same as the parlay app: reload into a new APP_VERSION so nobody has to close the app.
-const APP_VERSION="2026-12-20-home";
+const APP_VERSION="2026-12-20-easy";
 let lastVerCheck=0;
 async function checkVersion(){if(Date.now()-lastVerCheck<60e3)return;lastVerCheck=Date.now();
   try{const txt=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"");const m=txt.match(/APP_VERSION="([^"]+)"/);
