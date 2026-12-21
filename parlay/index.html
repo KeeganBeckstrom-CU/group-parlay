@@ -343,7 +343,7 @@ table.lb{border-collapse:collapse;width:100%;min-width:520px;font-variant-numeri
     <button type="button" role="tab" id="tab-leaderboard" data-view="leaderboard">Leaderboard</button>
     <button type="button" role="tab" id="tab-slip" data-view="slip">Parlay Slip</button>
     <a class="out" href="draft/?watch">Join Lottery</a>
-    <a class="out" href="room/">Draft Room</a>
+    <a class="out" href="room/">Rookie Draft</a>
   </nav>
   <div class="weeks" id="weeks" role="group" aria-label="Week"></div>
   <div class="notice" id="notice" hidden></div>
@@ -437,7 +437,7 @@ function helmet(ab,flip){
   return svg;
 }
 // Bump this whenever index.html changes; open copies of the site notice and reload themselves.
-const APP_VERSION="2026-12-20-chat";
+const APP_VERSION="2026-12-20-rookie";
 const $=id=>document.getElementById(id);
 const S={weeks:{},votes:{},teams:null,uid:null,owner:false,week:null,canVote:true,profiles:{},open:new Set(),ats:{},season:null};
 let db=null,user=null,toastT;

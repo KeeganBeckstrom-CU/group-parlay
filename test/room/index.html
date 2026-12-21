@@ -3,12 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Draft Room (test)</title>
+<title>Rookie Draft (test)</title>
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/svg+xml" href="../../icons/logo.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800;900&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="../draft/logos.js"></script>
+<script src="../draft/rookie-draft.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -41,10 +42,14 @@ input[type=text],select{background:#0b1220;border:1px solid var(--line);border-r
 .filters{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
 .filters button{background:none;border:1px solid var(--line);border-radius:4px;padding:6px 12px;font-weight:700;font-size:14px;color:var(--muted)}
 .filters button[aria-pressed=true]{background:var(--text);color:var(--ink);border-color:var(--text)}
-.players{max-height:52vh;overflow:auto;border:1px solid var(--line);border-radius:6px}
-.players button{display:flex;gap:10px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:11px 12px;align-items:center}
+.players{max-height:56vh;overflow:auto;border:1px solid var(--line);border-radius:6px}
+.players button,.players .row1{display:flex;gap:10px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:11px 12px;align-items:center}
 .players button[aria-pressed=true]{background:#2a2206;box-shadow:inset 4px 0 0 var(--gold)}
-.players .pos{width:34px;font-weight:700;font-size:12px;color:var(--muted)}.players .rk{width:26px;color:var(--muted);font-size:12px;text-align:right}
+.players .pos{width:34px;font-weight:800;font-size:12px;color:var(--muted)}
+.pos.QB{color:#ff8f8f}.pos.RB{color:#6ee7a8}.pos.WR{color:#7db7ff}.pos.TE{color:#ffb86b}
+.players .nm{flex:1;min-width:0;font-weight:600}.players .sc{color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:42%}
+.pickbar{position:sticky;bottom:calc(58px + env(safe-area-inset-bottom,0px));background:var(--panel);padding:10px 0 2px;margin-top:6px}.pickbar .btn{width:100%}
+.last{font-size:13px;color:var(--muted);margin:0}.last b{color:var(--text)}.players .rk{width:26px;color:var(--muted);font-size:12px;text-align:right}
 .btn{background:var(--gold);color:#1a1300;border:0;border-radius:6px;padding:12px 18px;font-family:var(--display);font-weight:900;font-size:19px;letter-spacing:.06em;text-transform:uppercase}
 .btn.ghost{background:none;border:1px solid var(--line);color:var(--text)}.btn.sm{font-size:15px;padding:7px 12px}.btn:disabled{opacity:.45}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
@@ -70,14 +75,8 @@ label.f{display:grid;gap:4px;font-size:13px;color:var(--muted);font-weight:600}
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ROSTER=[["keegan","Keegan"],["brady","Brady"],["cooper","Cooper"],["ashton","Ashton"],["devin","Devin"],["zach","Zach"],["ryan","Ryan"],["will","Will"],["randy","Randy"],["jake","Jake"]];
 const nameOf=id=>(ROSTER.find(r=>r[0]===id)||[,''])[1];
-const POOL_SRC={
-RB:"Bijan Robinson|Jahmyr Gibbs|Saquon Barkley|Christian McCaffrey|De'Von Achane|Ashton Jeanty|Jonathan Taylor|Derrick Henry|Josh Jacobs|Kyren Williams|James Cook|Bucky Irving|Omarion Hampton|Breece Hall|Chase Brown|Kenneth Walker III|TreVeyon Henderson|Quinshon Judkins|Travis Etienne|Javonte Williams|D'Andre Swift|Cam Skattebo|RJ Harvey|David Montgomery|Tony Pollard|Chuba Hubbard|Rico Dowdle|Jaylen Warren|Alvin Kamara|Aaron Jones|Isiah Pacheco|Rhamondre Stevenson|J.K. Dobbins|Woody Marks|Tyrone Tracy Jr.|Zach Charbonnet",
-WR:"Ja'Marr Chase|Justin Jefferson|CeeDee Lamb|Puka Nacua|Amon-Ra St. Brown|Jaxon Smith-Njigba|Malik Nabers|Nico Collins|Brian Thomas Jr.|Drake London|A.J. Brown|Garrett Wilson|Ladd McConkey|Tee Higgins|George Pickens|Marvin Harrison Jr.|Tetairoa McMillan|Emeka Egbuka|Davante Adams|Mike Evans|Terry McLaurin|DK Metcalf|DJ Moore|Zay Flowers|DeVonta Smith|Jaylen Waddle|Rashee Rice|Chris Olave|Rome Odunze|Xavier Worthy|Courtland Sutton|Jameson Williams|Travis Hunter|Tyreek Hill|Jordan Addison|Michael Pittman Jr.|Jakobi Meyers|Stefon Diggs|Ricky Pearsall|Luther Burden III|Matthew Golden|Jayden Reed|Khalil Shakir|Calvin Ridley|Chris Godwin|Deebo Samuel|Wan'Dale Robinson|Josh Downs|Quentin Johnston|Jauan Jennings",
-QB:"Josh Allen|Lamar Jackson|Jayden Daniels|Jalen Hurts|Joe Burrow|Patrick Mahomes|Drake Maye|Justin Herbert|Caleb Williams|Bo Nix|Baker Mayfield|Brock Purdy|Kyler Murray|Dak Prescott|Jordan Love|Jared Goff|C.J. Stroud|Trevor Lawrence|Cam Ward|Bryce Young",
-TE:"Brock Bowers|Trey McBride|George Kittle|Sam LaPorta|Tyler Warren|Tucker Kraft|Colston Loveland|Travis Kelce|Mark Andrews|T.J. Hockenson|Dallas Goedert|David Njoku|Kyle Pitts|Jake Ferguson|Dalton Kincaid|Harold Fannin Jr.|Evan Engram|Zach Ertz",
-K:"Brandon Aubrey|Cameron Dicker|Jake Bates|Ka'imi Fairbairn|Chris Boswell|Harrison Butker"};
-const RANKW={RB:2,WR:1.75,QB:5.5,TE:6.5,K:9};
-const DEFAULT_POOL=Object.entries(POOL_SRC).flatMap(([p,s])=>s.split('|').map((n,i)=>({n,p,r:i*RANKW[p]+(p==='K'?170:p==='QB'?18:p==='TE'?14:0)}))).sort((a,b)=>a.r-b.r).map(({n,p})=>({n,p}));
+// the incoming class comes from ../draft/rookie-draft.js, in ranking order
+const DEFAULT_POOL=(window.ROOKIES||[]).map(r=>({n:r.n,p:r.p,s:r.s||''}));
 const abbr=n=>{const c=String(n||'').replace(/^team\s+/i,''),w=c.split(/\s+/).map(x=>(x.match(/[\p{L}\p{N}]/u)||[''])[0]).filter(Boolean),one=(c.match(/[\p{L}\p{N}]/gu)||['?']);return (w.length>1?w.slice(0,3).join(''):one.slice(0,3).join('')).toUpperCase()};
 const badge=(t,px=28)=>{const a=abbr(t.name),logo=t.logo||(window.TEAM_LOGOS||{})[String(t.mgr||'').trim().toLowerCase()];if(logo)return `<span class="bdg lg" style="width:${px}px;height:${px}px;border-color:${esc(t.color)};background-image:url(${esc(logo)})"></span>`;return `<svg class="bdg" width="${px}" height="${px}" viewBox="0 0 40 40" aria-hidden="true"><path d="M5 3h30v18c0 9-7 13-15 16C12 34 5 30 5 21z" fill="${esc(t.color)}" stroke="#fff" stroke-opacity=".9" stroke-width="2"/><text x="20" y="26" text-anchor="middle" font-family="Big Shoulders Display,Arial Narrow,Impact,sans-serif" font-weight="900" font-size="${a.length>2?13:16}" fill="#fff" stroke="#000" stroke-opacity=".5" stroke-width="2.4" paint-order="stroke">${esc(a)}</text></svg>`};
 
@@ -87,7 +86,7 @@ const T=id=>D.teams.find(t=>t.id===id)||{id,name:'?',color:'#888',pid:''};
 const total=d=>d.rounds*d.teams.length;
 function slot(d,k){const n=d.teams.length,r=Math.floor(k/n),i=k%n,own=(d.snake&&r%2)?d.order[n-1-i]:d.order[i],tr=(d.trades||{})[k];return{round:r+1,inRound:i+1,teamId:tr||own,from:tr&&tr!==own?own:null}}
 const lab=s=>s.round+'.'+String(s.inRound).padStart(2,'0');
-function poolOf(d){const lines=(d.pool||'').split('\n').map(l=>l.trim()).filter(Boolean);return lines.length?lines.map(l=>{const [a,b]=l.split(/[,\t]/).map(x=>x.trim());return{n:a.slice(0,60),p:(b||'').toUpperCase().slice(0,4)}}):DEFAULT_POOL}
+function poolOf(d){const lines=(d.pool||'').split('\n').map(l=>l.trim()).filter(Boolean);return lines.length?lines.map(l=>{const [a,b,c]=l.split(/[,\t]/).map(x=>x.trim());return{n:a.slice(0,60),p:(b||'').toUpperCase().slice(0,4),s:(c||'').slice(0,30)}}):DEFAULT_POOL}
 const avail=d=>{const tk=new Set(d.picks.map(p=>p.n));return poolOf(d).filter(p=>!tk.has(p.n))};
 const turnPid=(d,k)=>k<total(d)?(d.teams.find(t=>t.id===slot(d,k).teamId)||{}).pid||'':'';
 const isCom=()=>me==='keegan';
@@ -101,23 +100,26 @@ async function makePick(pl){if(busy||!D)return;busy=true;msg='';draw();
   busy=false;draw()}
 async function comUpdate(fn){if(!isCom()||busy)return;busy=true;try{await db.runTransaction(async tx=>{const s=await tx.get(ref());const d=s.data();const u=fn(d);if(u)tx.update(ref(),u)})}catch(e){msg=e.message||'That did not save.'}busy=false;draw()}
 // the commissioner builds the room from the Draft Night app on this same device: teams, lottery order, traded picks, player list
-function fromDraftNight(){let S=null;try{S=JSON.parse(localStorage.getItem('draftnight.v1'))}catch(e){}if(!S||!S.teams)return null;
-  const n=Math.min(Math.max(2,S.lottoN||S.teams.length),S.teams.length),done=S.lotto&&S.lotto.revealed>=n,order=(done?S.lotto.order:S.teams.slice(0,n).map(t=>t.id)).concat(S.teams.slice(n).map(t=>t.id));
-  return{done,doc:{v:1,league:S.league||'Dynasty PPR',year:S.year||'',rounds:S.rounds||3,snake:S.snake!==false,timer:+S.timer||0,autopick:!!S.autopick,pool:(S.pool||'').slice(0,80000),
-    teams:S.teams.map(t=>({id:t.id,name:t.name,mgr:t.mgr||'',color:t.color,pid:t.pid||'',logo:t.logo&&t.logo.length<60000?t.logo:''})),order,trades:S.trades||{},picks:[],clockAt:Date.now()}}}
+function fromDraftNight(){let S=null;try{S=JSON.parse(localStorage.getItem('draftnight.v1'))}catch(e){}if(!S||!S.teams||!window.buildRookieRoom)return null;return window.buildRookieRoom(S)}
+const plist=(list,av,pick)=>list.map(p=>`<${pick?'button':'div class="row1"'} ${pick?`data-p="${esc(p.n)}" aria-pressed="${!!sel&&sel.n===p.n}"`:''}><span class="rk">${av.indexOf(p)+1}</span><span class="pos ${esc(p.p)}">${esc(p.p)}</span><span class="nm">${esc(p.n)}</span><span class="sc">${esc(p.s||'')}</span></${pick?'button':'div'}>`).join('');
+const srcNote=()=>window.ROOKIE_DRAFT&&!(D&&D.pool)?`<p class="note" style="margin-top:10px">Rookie list: ${esc(window.ROOKIE_DRAFT.source)}. The class is not final until players declare.</p>`:'';
 
 function draw(){const app=$('#app'),tabs=$('#tabs');
-  const head=`<header><h1>${esc(D?D.league:'Dynasty')} <span>Draft Room</span></h1><a class="btn ghost sm" href="../" style="text-decoration:none">Home</a></header><div class="who">${me?`Signed in as <b>${esc(nameOf(me))}</b>`:'Not signed in. Open <a href="../parlay/">Group Parlay</a>, sign in with your name and PIN, then come back.'}</div>`;
+  const head=`<header><h1>${esc(D?D.league.replace(/\s*rookie\s*$/i,''):'Dynasty PPR')} <span>Rookie Draft</span></h1><a class="btn ghost sm" href="../" style="text-decoration:none">Home</a></header><div class="who">${me?`Signed in as <b>${esc(nameOf(me))}</b>`:'Not signed in. Open <a href="../parlay/">Group Parlay</a>, sign in with your name and PIN, then come back.'}</div>`;
   if(!db){app.innerHTML=head+'<div class="card"><h3>Not connected</h3><p class="note">This page could not reach the league database. Check your connection and reload.</p></div>';tabs.hidden=true;return}
-  if(!D){const f=isCom()?fromDraftNight():null;app.innerHTML=head+`<div class="card"><h3>The draft room is not open yet</h3><p class="note">${isCom()?(f?`Ready to open it with ${f.doc.teams.length} teams, ${f.doc.rounds} rounds${f.done?' and the lottery order':' in seed order (the lottery on this device is not finished)'}.`:'Run Draft Night on this device first, so the teams and the lottery order can be copied in.'):'The commissioner opens it once the lottery is done.'}</p>${isCom()&&f?'<div class="row" style="margin-top:12px"><button class="btn" id="open">Open the draft room</button></div>':''}${msg?`<p class="note" style="color:var(--live);margin-top:8px">${esc(msg)}</p>`:''}</div>`;tabs.hidden=true;return}
+  if(!D){const f=isCom()?fromDraftNight():null,R=window.ROOKIE_DRAFT||{rounds:4},cls=DEFAULT_POOL.filter(p=>(filt==='ALL'||p.p===filt)&&p.n.toLowerCase().includes(q.toLowerCase()));
+    app.innerHTML=head+`<div class="card"><h3>The rookie draft is not open yet</h3><p class="note">${isCom()?(f?`Ready to open with ${f.doc.teams.length} teams, ${f.doc.rounds} rounds, ${Object.keys(f.doc.trades).length} traded picks${f.done?' and the lottery order':'. The lottery on this device is not finished, so picks 1 to '+Math.min(f.doc.teams.length,4)+' would be in seed order'}.`:'Run the lottery on this device first, so the teams and the order can be copied in.'):`The commissioner opens it after the lottery. ${R.rounds} rounds, same order every round.`}</p>${isCom()&&f?'<div class="row" style="margin-top:12px"><button class="btn" id="open">Open the rookie draft</button></div>':''}${msg?`<p class="note" style="color:var(--live);margin-top:8px">${esc(msg)}</p>`:''}</div>
+    <div class="card"><h3>Scout the ${esc(R.year||'')} class</h3><input type="text" id="q" value="${esc(q)}" placeholder="Search rookies" autocomplete="off" aria-label="Search rookies"><div class="filters">${['ALL','QB','RB','WR','TE'].map(p=>`<button data-f="${p}" aria-pressed="${p===filt}">${p}</button>`).join('')}</div><div class="players">${plist(cls,DEFAULT_POOL,false)||'<p class="note" style="padding:12px">No rookies match.</p>'}</div>${srcNote()}</div>`;
+    tabs.hidden=true;const i=$('#q');if(i&&q&&document.activeElement!==i){i.focus();i.setSelectionRange(q.length,q.length)}return}
   const k=D.picks.length,tot=total(D),over=k>=tot,st=over?null:slot(D,k),on=st?T(st.teamId):null,mine=D.teams.filter(t=>t.pid&&t.pid===me),myTurn=!!(on&&on.pid&&on.pid===me),can=!over&&(myTurn||isCom());
   let h=head;
-  h+=over?`<div class="card"><h3>Draft complete</h3><p class="note">${tot} picks are in.</p></div>`
+  h+=over?`<div class="card"><h3>Rookie draft complete</h3><p class="note">${tot} picks are in.</p></div>`
     :`<div class="card clock ${myTurn?'mine':''}" style="--tc:${esc(on.color)}"><div class="pk">${lab(st)}</div>${badge(on,40)}<div style="min-width:0"><div class="note">On the clock · pick ${k+1} of ${tot}</div><div class="tm">${esc(on.name)}</div><div class="note">${esc(nameOf(on.pid)||on.mgr||'')}${st.from?' · via '+esc(T(st.from).name):''}</div>${myTurn?'<span class="up">You are up</span>':''}</div><div class="t" id="timer"></div></div>`;
+  if(k){const lp=D.picks[k-1],ls=slot(D,k-1);h+=`<p class="last">Last pick: <b>${lab(ls)}</b> ${esc(T(lp.teamId).name)} took <b>${esc(lp.n)}</b> ${esc(lp.p)}</p>`}
   if(msg)h+=`<div class="card" style="border-color:var(--live)"><p class="note" style="color:var(--text)">${esc(msg)}</p></div>`;
-  if(tab==='players'){const av=avail(D),poss=['ALL',...new Set(poolOf(D).map(p=>p.p).filter(Boolean))],list=av.filter(p=>(filt==='ALL'||p.p===filt)&&p.n.toLowerCase().includes(q.toLowerCase())).slice(0,150);if(sel&&!av.some(p=>p.n===sel.n))sel=null;
-    h+=`<div class="card"><input type="text" id="q" value="${esc(q)}" placeholder="Search players" autocomplete="off" aria-label="Search players"><div class="filters">${poss.map(p=>`<button data-f="${esc(p)}" aria-pressed="${p===filt}">${esc(p)}</button>`).join('')}</div><div class="players" id="plist">${list.map(p=>`<button data-p="${esc(p.n)}" aria-pressed="${!!sel&&sel.n===p.n}"><span class="rk">${av.indexOf(p)+1}</span><span class="pos">${esc(p.p)}</span><span>${esc(p.n)}</span></button>`).join('')||'<p class="note" style="padding:12px">No players match.</p>'}</div>
-    <div class="row" style="margin-top:12px"><button class="btn" id="pick" ${can&&sel&&!busy?'':'disabled'}>${busy?'Saving…':!can?(over?'Draft complete':'Not your pick'):sel?`Draft ${esc(sel.n)}${!myTurn&&isCom()?' for '+esc(abbr(on.name)):''}`:'Choose a player'}</button></div></div>`}
+  if(tab==='players'){const av=avail(D),have=new Set(poolOf(D).map(p=>p.p).filter(Boolean)),poss=['ALL',...['QB','RB','WR','TE'].filter(x=>have.has(x)),...[...have].filter(x=>!['QB','RB','WR','TE'].includes(x))],list=av.filter(p=>(filt==='ALL'||p.p===filt)&&p.n.toLowerCase().includes(q.toLowerCase())).slice(0,150);if(sel&&!av.some(p=>p.n===sel.n))sel=null;
+    h+=`<div class="card"><input type="text" id="q" value="${esc(q)}" placeholder="Search rookies" autocomplete="off" aria-label="Search rookies"><div class="filters">${poss.map(p=>`<button data-f="${esc(p)}" aria-pressed="${p===filt}">${esc(p)}</button>`).join('')}</div><div class="players" id="plist">${plist(list,av,true)||'<p class="note" style="padding:12px">No players match.</p>'}</div>
+    <div class="pickbar"><button class="btn" id="pick" ${can&&sel&&!busy?'':'disabled'}>${busy?'Saving…':!can?(over?'Draft complete':'Not your pick'):sel?`Draft ${esc(sel.n)}${!myTurn&&isCom()?' for '+esc(abbr(on.name)):''}`:'Choose a rookie'}</button></div>${srcNote()}</div>`}
   else if(tab==='board'){const n=D.teams.length;let b='<div class="scroll"><table class="board"><thead><tr><th>Rd</th>'+D.order.map(id=>`<th>${badge(T(id),18)} ${esc(abbr(T(id).name))}</th>`).join('')+'</tr></thead><tbody>';
     for(let r=0;r<D.rounds;r++){b+=`<tr><td>${r+1}</td>`;for(let c=0;c<n;c++){const i=(D.snake&&r%2)?n-1-c:c,idx=r*n+i,p=D.picks[idx],s=slot(D,idx);b+=`<td class="${idx===k?'now':''}"><span class="pn">${lab(s)}</span><br>${p?esc(p.n)+(p.p?` <span class="note" style="display:inline">${esc(p.p)}</span>`:''):idx===k?'<span class="note">On the clock</span>':''}${s.from?`<br><span class="tag">${esc(abbr(T(s.teamId).name))}</span>`:''}</td>`}b+='</tr>'}
     h+=`<div class="card"><h3>Draft board</h3>${b}</tbody></table></div></div><div class="card"><h3>Latest picks</h3>${k?`<ol class="list" reversed start="${k}">${D.picks.map((p,i)=>`<li>${esc(p.n)} <span class="note" style="display:inline">${esc(p.p)} · ${esc(T(p.teamId).name)}</span></li>`).reverse().slice(0,25).join('')}</ol>`:'<p class="note">No picks yet.</p>'}</div>`}
