@@ -4,7 +4,9 @@ A draft-night show for the Dynasty PPR league: pre-draft meetings, a weighted lo
 
 This folder is a **test copy**. It is not linked from the Group Parlay app and does not touch its files or its Firebase data. Once the repo's main branch has it, the test home screen is at `/group-parlay/test/` and this app is at `/group-parlay/test/draft/`.
 
-The show is saved in the browser that runs it. When Keegan turns on sharing in Setup, phones can follow at `test/draft/?phone` and send picks. That uses the `draft` and `draftPicks` sections of `firestore.rules`.
+The show is saved in the browser that runs it. When Keegan turns on the broadcast in Setup, everyone can watch the lottery live at `test/draft/?watch` (section `draft` of `firestore.rules`).
+
+The draft itself is a separate page, `test/room/`: a plain draft room where each person signs in and picks from their own phone (section `draftroom` of `firestore.rules`). The commissioner opens the room from the device that ran the lottery, which copies in the teams, the lottery order, traded picks and the player list.
 
 | File | What it is |
 |---|---|
