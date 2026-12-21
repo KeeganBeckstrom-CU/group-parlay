@@ -37,7 +37,7 @@ export function createStage(el){
   /* ---------- renderer ---------- */
   let renderer=null;
   try{renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'})}catch(e){}
-  if(!renderer)return{ok:false,wait,skip,state:S,sfx,setShow(){},setBrand(){},screen(){},idle(){},announce:()=>wait(900),reveal:()=>wait(600),walkOn:()=>wait(2500),showCard:()=>wait(300),flipCard:()=>wait(700),settle(){},setSound(v){S.sound=v}};
+  if(!renderer)return{ok:false,wait,skip,state:S,sfx,setMachine(){},drawBall:()=>wait(600),setReps(){},react:()=>wait(300),setShow(){},setBrand(){},screen(){},idle(){},announce:()=>wait(900),reveal:()=>wait(600),walkOn:()=>wait(2500),showCard:()=>wait(300),flipCard:()=>wait(700),settle(){},setSound(v){S.sound=v}};
   const small=()=>el.clientWidth<640;
   renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
   renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0;
@@ -188,6 +188,9 @@ export function createStage(el){
   const card=new THREE.Group();card.visible=false;add(card);
   const cardSide=(t,z,ry)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(.84,.56),new THREE.MeshBasicMaterial({map:t,toneMapped:false,color:0xd0d0d0}));m.position.z=z;m.rotation.y=ry;card.add(m)};
   cardSide(cbT,.007,0);cardSide(cfT,-.007,Math.PI);box(.86,.58,.012,std(0xf0b429,.4,.6),0,0,0,card).castShadow=true;
+  const envC=mkCanvas(768,512),envT=ctex(envC),env=new THREE.Mesh(new THREE.PlaneGeometry(.88,.6),new THREE.MeshBasicMaterial({map:envT,toneMapped:false,color:0xd8d8d8,side:THREE.DoubleSide}));env.position.z=-.02;env.rotation.y=Math.PI;env.visible=false;card.add(env);let cardStyle='card';
+  function drawEnvelope(label){const g=envC.getContext('2d');g.fillStyle='#efe6d2';g.fillRect(0,0,768,512);g.strokeStyle='#b9a987';g.lineWidth=6;g.strokeRect(6,6,756,500);g.beginPath();g.moveTo(8,8);g.lineTo(384,300);g.lineTo(760,8);g.stroke();g.beginPath();g.moveTo(8,504);g.lineTo(300,250);g.moveTo(760,504);g.lineTo(468,250);g.stroke();
+    g.fillStyle='#8a1c1c';g.beginPath();g.arc(384,300,62,0,7);g.fill();g.strokeStyle='#5c1010';g.lineWidth=6;g.stroke();emblem(g,384,300,44);g.textAlign='center';g.textBaseline='middle';g.fillStyle='#3a2f1c';g.font=`900 76px ${DISPLAY}`;g.fillText(label.toUpperCase(),384,440);envT.needsUpdate=true}
   function drawCardBack(label){const g=cbC.getContext('2d');const gr=g.createLinearGradient(0,0,768,512);gr.addColorStop(0,'#16308a');gr.addColorStop(1,'#070e2c');g.fillStyle=gr;g.fillRect(0,0,768,512);g.strokeStyle='#f0b429';g.lineWidth=10;g.strokeRect(22,22,724,468);emblem(g,384,215,150);g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff';g.font=`900 84px ${DISPLAY}`;g.fillText(label.toUpperCase(),384,430);cbT.needsUpdate=true}
   function drawCardFace(o){const g=cfC.getContext('2d'),c=new THREE.Color(o.color),d=c.clone().multiplyScalar(.35);const gr=g.createLinearGradient(0,0,0,512);gr.addColorStop(0,'#'+c.getHexString());gr.addColorStop(1,'#'+d.getHexString());g.fillStyle=gr;g.fillRect(0,0,768,512);
     g.fillStyle='rgba(0,0,0,.28)';g.fillRect(0,0,768,512);g.fillStyle='#'+c.getHexString();g.fillRect(0,0,768,22);g.fillRect(0,490,768,22);g.strokeStyle='#fff';g.lineWidth=6;g.strokeRect(30,44,708,424);
@@ -195,11 +198,40 @@ export function createStage(el){
     const name=o.name.toUpperCase();let lines=[name];g.font=`900 150px ${DISPLAY}`;if(g.measureText(name).width>660&&name.includes(' ')){const w=name.split(' ');let best=1,bd=1e9;for(let i=1;i<w.length;i++){const q=Math.abs(w.slice(0,i).join(' ').length-w.slice(i).join(' ').length);if(q<bd){bd=q;best=i}}lines=[w.slice(0,best).join(' '),w.slice(best).join(' ')]}
     const size=Math.min(...lines.map(l=>fit(g,l,900,lines.length>1?130:170,44,660)));g.font=`900 ${size}px ${DISPLAY}`;g.fillStyle='#fff';g.shadowColor='rgba(0,0,0,.6)';g.shadowBlur=14;lines.forEach((l,i)=>g.fillText(l,384,265+(i-(lines.length-1)/2)*size*.95));g.shadowBlur=0;
     if(o.sub){g.fillStyle='#fff';g.font=`600 44px ${DISPLAY}`;g.fillText(o.sub.toUpperCase(),384,415)}cfT.needsUpdate=true}
-  async function showCard(label){drift=null;drawCardBack(label);card.visible=true;card.rotation.set(0,0,0);card.scale.setScalar(.78);commish.talk=false;commish.mode='hold';
+  async function showCard(label,style='card'){drift=null;cardStyle=style==='envelope'?'envelope':'card';drawCardBack(label);card.visible=true;card.rotation.set(0,0,0);card.scale.setScalar(.78);commish.talk=false;commish.mode='hold';
+    env.visible=cardStyle==='envelope';env.position.set(0,0,-.02);env.rotation.set(0,Math.PI,0);env.material.opacity=1;env.material.transparent=false;if(env.visible){drawEnvelope(label);card.rotation.y=Math.PI}
     const a=V(POD[0],1.2,.8),b=V(POD[0],1.37,.8);card.position.copy(a);sfx.whoosh();camCut(V(3.4,1.65,3.9),V(2.3,1.5,.8));camTo(V(2.7,1.6,2.9),V(2.3,1.5,.8),2600,out);await tw(700,k=>card.position.lerpVectors(a,b,k),out)}
-  async function flipCard(o,hot){drawCardFace(o);sfx.sting();if(hot)sfx.roar(4,.18);else sfx.roar(2.5,.08);flashLevel=hot?1:.5;
-    await tw(750,k=>{card.rotation.y=Math.PI*k;card.position.y=1.37+Math.sin(k*Math.PI)*.07;card.scale.setScalar(.78+Math.sin(k*Math.PI)*.1)},ease);
+  async function flipCard(o,hot){drawCardFace(o);sfx.sting();flashLevel=hot?1:.5;
+    if(cardStyle==='envelope'){env.material.transparent=true;await tw(900,k=>{env.position.y=-k*.5;env.rotation.z=k*.5;env.material.opacity=1-k*k;card.scale.setScalar(.78+Math.sin(k*Math.PI)*.08)},ease);env.visible=false}
+    else await tw(750,k=>{card.rotation.y=Math.PI*k;card.position.y=1.37+Math.sin(k*Math.PI)*.07;card.scale.setScalar(.78+Math.sin(k*Math.PI)*.1)},ease);
     camTo(V(2.45,1.56,2.35),V(2.3,1.5,.8),2600,out)}
+
+  /* ---------- lottery ball machine: a glass drum of team-coloured balls; one rises out when a pick is drawn ---------- */
+  const MX=4.7,MZ=-1.3,MY=1.55,MR=.55,BN=30,machine=new THREE.Group();machine.visible=false;add(machine);
+  {const st=new THREE.Mesh(new THREE.CylinderGeometry(.2,.34,1,20),std(0x1b120a,.5,.3));st.position.set(MX,.5,MZ);st.castShadow=true;machine.add(st);
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(MR+.01,.025,10,48),std(0xf0b429,.3,.8));ring.position.set(MX,MY,MZ);machine.add(ring);const ring2=ring.clone();ring2.rotation.x=Math.PI/2;machine.add(ring2);
+    const glass=new THREE.Mesh(new THREE.SphereGeometry(MR,32,20),new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:.05,metalness:0,transparent:true,opacity:.16,depthWrite:false}));glass.position.set(MX,MY,MZ);glass.renderOrder=3;machine.add(glass);
+    const tube=new THREE.Mesh(new THREE.CylinderGeometry(.095,.095,.5,16,1,true),new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:.05,transparent:true,opacity:.2,depthWrite:false,side:THREE.DoubleSide}));tube.position.set(MX,MY+MR+.22,MZ);machine.add(tube)}
+  const ballsM=new THREE.InstancedMesh(new THREE.SphereGeometry(.07,14,10),std(0xffffff,.35,0),BN);ballsM.castShadow=true;machine.add(ballsM);
+  const drawn=new THREE.Mesh(new THREE.SphereGeometry(.07,20,14),std(0xffffff,.3,0));drawn.visible=false;machine.add(drawn);
+  const bph=Array.from({length:BN},()=>[Math.random()*6,Math.random()*6,Math.random()*6,.6+Math.random()*.8]);let agit=.15,agitGoal=.15,ballT=0;
+  function setMachine(on,colors){machine.visible=!!on;if(!on||!colors||!colors.length)return;const c=new THREE.Color();for(let i=0;i<BN;i++)ballsM.setColorAt(i,c.set(colors[i%colors.length]));ballsM.instanceColor.needsUpdate=true}
+  function stepMachine(dt){if(!machine.visible)return;agit+=(agitGoal-agit)*Math.min(1,dt*3);ballT+=dt*(1+agit*9);const R=MR-.09;
+    for(let i=0;i<BN;i++){const p=bph[i],sp=p[3],x=Math.sin(ballT*sp+p[0]),y=Math.sin(ballT*sp*1.3+p[1]),z=Math.cos(ballT*sp*.9+p[2]),settle=1-agit;
+      let px=x*R*.8,py=y*R*.8*(.25+agit*.75)-settle*R*.55,pz=z*R*.8;const l=Math.hypot(px,py,pz);if(l>R){px*=R/l;py*=R/l;pz*=R/l}M.makeTranslation(MX+px,MY+py,MZ+pz);ballsM.setMatrixAt(i,M)}ballsM.instanceMatrix.needsUpdate=true}
+  async function drawBall(color){if(!machine.visible)return;drift=null;commish.talk=false;agitGoal=1;camCut(V(MX+1.5,1.75,2.3),V(MX,MY,MZ));camTo(V(MX+.9,1.7,1.2),V(MX,MY+.15,MZ),2600,out);await wait(2300);
+    drawn.material.color.set(color);drawn.visible=true;drawn.scale.setScalar(1);const a=V(MX,MY,MZ),b=V(MX,MY+MR+.5,MZ);await tw(1000,k=>drawn.position.lerpVectors(a,b,k),out);sfx.sting();agitGoal=.25;
+    await tw(500,k=>drawn.scale.setScalar(1+k*.9),out);await wait(900);drawn.visible=false;agitGoal=.15}
+
+  /* ---------- team reps: one person per lottery team waits on stage and reacts when their pick is called ---------- */
+  const reps=new Map();let castLib=null,wantReps=[];
+  function setReps(list){wantReps=list||[];if(!castLib||small())return;const keep=new Set(wantReps.map(r=>r.key)),n=wantReps.length,gap=Math.min(1.25,10.4/Math.max(1,n));
+    wantReps.forEach((r,i)=>{let p=reps.get(r.key);if(!p){p=makePerson(scene,tw);p.attach(castLib.pick());p.style(r.style);people.push(p);reps.set(r.key,p)}if(!p.leaving){p.set(-9.6+i*gap,-2.7,0);p.mode='stand';p.lookAt=CROWD;p.wave=false}p.g.visible=true});
+    for(const [k,p] of reps)if(!keep.has(k)&&!p.leaving)p.g.visible=false}
+  async function react(key,mood){const p=reps.get(key);if(!p||!p.g.visible||small())return;drift=null;const x=p.g.position.x,z=p.g.position.z;card.visible=false;
+    camCut(V(x+1.5,1.55,z+3.6),V(x,1.42,z));camTo(V(x+.9,1.55,z+2.7),V(x,1.45,z),2400,out);flashLevel=mood==='up'?.8:.2;
+    if(mood==='up'){p.wave=true;await wait(2100);p.wave=false}else{p.lookAt=V(x,.1,z+.9);await wait(2100);p.lookAt=null}
+    flashLevel=0;p.leaving=true;p.moveTo(-15,z,Math.max(1800,(x+15)/1.5*1000)).then(()=>{p.g.visible=false;p.leaving=false});await wait(900)}
 
   /* ---------- meeting room set ---------- */
   const room=new THREE.Group();room.position.x=ROOM;add(room);
@@ -223,13 +255,14 @@ export function createStage(el){
   commish.set(13,.22,0);walker.set(-14,1.4,Math.PI/2);
   let castReady=false;
   const chip=document.createElement('div');chip.textContent='Loading the cast…';chip.style.cssText='position:absolute;right:1.4cqw;bottom:1.4cqw;font:600 12px system-ui,sans-serif;color:#c9d2e8;background:rgba(4,7,14,.72);border:1px solid rgba(255,255,255,.12);padding:4px 9px;pointer-events:none';el.append(chip);
-  loadCast().then(c=>{commish.attach(c.host());walker.attach(c.pick());gm.attach(c.gm());guest.attach(c.guest());commish.look(3);gm.look(gmLook);guest.dress(0x24406e);walker.style(0);castReady=true;chip.remove()}).catch(e=>{console.error('cast',e);chip.textContent='The cast could not load'});
+  loadCast().then(c=>{castLib=c;commish.attach(c.host());walker.attach(c.pick());gm.attach(c.gm());guest.attach(c.guest());commish.look(3);gm.look(gmLook);guest.dress(0x24406e);walker.style(0);castReady=true;chip.remove();setReps(wantReps)}).catch(e=>{console.error('cast',e);chip.textContent='The cast could not load'});
   let gmLook=0;
 
   /* ---------- camera ---------- */
   const cam={p:V(0,2.6,12.5),t:V(0,2.4,-2)};let drift=null,T=0;
-  const camCut=(p,t)=>{cam.p.copy(p);cam.t.copy(t)};
-  function camTo(p,t,ms,e=ease){const p0=cam.p.clone(),t0=cam.t.clone();return tw(ms,k=>{cam.p.lerpVectors(p0,p,k);cam.t.lerpVectors(t0,t,k)},e)}
+  // only the newest camera move may steer the camera, so an older glide cannot fight a new cut
+  let camGen=0;const camCut=(p,t)=>{camGen++;cam.p.copy(p);cam.t.copy(t)};
+  function camTo(p,t,ms,e=ease){const p0=cam.p.clone(),t0=cam.t.clone(),g=++camGen;return tw(ms,k=>{if(g!==camGen)return;cam.p.lerpVectors(p0,p,k);cam.t.lerpVectors(t0,t,k)},e)}
   const WIDE=()=>[V(0,2.6,16.5),V(0,4.2,-3)];
 
   /* ---------- sequences ---------- */
@@ -264,7 +297,7 @@ export function createStage(el){
   const clock=new THREE.Clock(),Q=new THREE.Quaternion(),E=new THREE.Euler(),SC=V(1,1,1);let shutterT=0,crowdK=0;
   function frame(){requestAnimationFrame(frame);const d=Math.min(.05,clock.getDelta());if(!S.manual)tick(d)}
   function tick(dt){T+=dt;stepTweens(dt);if(!S.manual&&(!vis||document.hidden))return;
-    people.forEach(p=>p.update(dt,T));if(drift)drift(T);
+    people.forEach(p=>{if(p.g.visible)p.update(dt,T)});stepMachine(dt);if(drift)drift(T);
     follow.target.position.copy(walker.g.position).setY(1.1);
     beams.forEach(b=>{b.piv.rotation.z=Math.sin(T*.35+b.i*1.3)*.32;b.piv.rotation.x=.25+Math.sin(T*.27+b.i)*.18;b.m.material.uniforms.o.value=mode==='wide'?.16:.3});
     strips.forEach((s,i)=>{const k=.55+.45*Math.sin(T*2.2-i*.55);s.material.color.setRGB(.18*k*1.6,.42*k*1.6,1*k*1.6)});
@@ -277,7 +310,7 @@ export function createStage(el){
   drawScreen();drawBrand();idle('wide');frame();
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{drawScreen();drawBrand()});
 
-  return{ok:true,wait,skip,state:S,sfx,idle,announce,reveal,walkOn,showCard,flipCard,settle,tick,
+  return{ok:true,wait,skip,state:S,sfx,idle,announce,reveal,walkOn,showCard,flipCard,settle,tick,setMachine,drawBall,setReps,react,
     setShow(v){show.teams=v.teams||[];show.clock=v.clock||null;show.board=v.board||null;drawSides();drawBoards();drawBig()},
     setSound(v){S.sound=!!v},
     screen(eyebrow,big,sub){scr.eyebrow=eyebrow;scr.big=big;scr.sub=sub||'';drawScreen()},

@@ -291,7 +291,7 @@ try{if('speechSynthesis' in window)speechSynthesis.onvoiceschanged=()=>{pickDevV
 // outside Claude there are no Claude voices: default to a man's device voice if one can be told from its name
 function pickDevVoice(){if(!S||tts)return;const vs=devVoices();if(!vs.length||((S.voiceName||'').startsWith('dev:')&&vs.some(v=>'dev:'+v.name===S.voiceName)))return;
   const m=vs.find(v=>/\b(male|david|daniel|alex|aaron|fred|guy|mark|james|george|arthur|ryan|tom|oliver|eric|roger|ralph|reed|rocko|gordon|andrew|brian|christopher|steffan)\b/i.test(v.name)&&!/female/i.test(v.name))||vs[0];S.voiceName='dev:'+m.name;save()}
-const stub={ok:false,state:{skipping:false},wait:ms=>new Promise(r=>setTimeout(r,stub.state.skipping?0:ms)),skip(){stub.state.skipping=true},setBrand(){},setShow(){},screen(){},idle(){},setSound(){},
+const stub={ok:false,state:{skipping:false},wait:ms=>new Promise(r=>setTimeout(r,stub.state.skipping?0:ms)),skip(){stub.state.skipping=true},setBrand(){},setShow(){},setMachine(){},drawBall:()=>stub.wait(600),setReps(){},react:()=>stub.wait(300),screen(){},idle(){},setSound(){},
   announce:()=>stub.wait(900),reveal:()=>stub.wait(500),walkOn:()=>stub.wait(2200),showCard:()=>stub.wait(300),flipCard:()=>stub.wait(700),settle(){stub.state.skipping=false}};
 let ST=stub;
 function screen(eyebrow,big,sub){ST.screen(eyebrow,big,sub);$('#screen').innerHTML=`<div class="eyebrow">${esc(eyebrow)}</div><div class="big ${String(big).length>16?'sm':''}">${esc(big)}</div>${sub?`<div class="sub">${esc(sub)}</div>`:''}`}
@@ -307,7 +307,10 @@ function showUp(){const o=baseOrder(),teams=o.map(id=>{const t=team(id);return{n
   else{otc.hidden=true;av.hidden=true}
   const ordered=S.lotto&&S.lotto.revealed>=N(),sur=n=>{const w=String(n).replace(/\s+(jr\.?|sr\.?|ii|iii|iv)$/i,'').split(' ');return w.length>1?w.slice(1).join(' '):n};
   const board=ordered||S.phase==='draft'||S.phase==='done'?{teams:S.teams.length,rounds:S.rounds,at:S.phase==='draft'?S.picks.length:-1,slots:Array.from({length:total()},(_,k)=>({team:o.indexOf(slot(k).teamId),name:S.picks[k]?sur(S.picks[k].n):''}))}:null;
-  ST.setShow({teams,clock,board})}
+  ST.setShow({teams,clock,board});
+  const inLot=S.phase==='lotto'&&S.lotto&&S.lotto.revealed<N(),nL=N();
+  ST.setMachine(S.phase==='lotto'&&(S.reveal||'card')==='balls',S.teams.slice(0,nL).flatMap((t,i)=>Array(Math.max(1,Math.round(pcts()[i]/100*30))).fill(t.color)));
+  ST.setReps(inLot&&S.reps!==false?S.teams.slice(0,nL).filter(t=>S.lotto.order.slice(0,nL-S.lotto.revealed).includes(t.id)).map(t=>({key:t.id,style:+t.id.slice(1)||0})):[])}
 function subs(who,line){const s=$('#subs');if(!line){s.hidden=true;return}s.hidden=false;s.innerHTML=`<b>${esc(who)}</b>${esc(line)}`}
 async function say(text,ms){const v=T();if(S.voice&&v&&!ST.state.skipping){await Promise.race([v.speak(text,vopts()).catch(()=>{}),ST.wait(14000)])}else await ST.wait(ms)}
 // One announcement, read as a single reading so the name can never be dropped: the lead-in, then the name.
@@ -441,7 +444,8 @@ function rSetup(){
   const lottery=`<h2>Lottery</h2><div class="fields"><label class="f">Teams in the lottery<select id="lotton" ${dis}>${S.teams.map((t,i)=>i?`<option value="${i+1}" ${i+1===N()?'selected':''}>${i+1===S.teams.length?'All '+(i+1):i+1}</option>`:'').join('')}</select></label><label class="f">Odds<select id="odds" ${dis}><option value="weighted" ${S.odds==='weighted'?'selected':''}>Weighted to worst record</option><option value="flat" ${S.odds==='flat'?'selected':''}>Equal for everyone</option><option value="custom" ${S.odds==='custom'?'selected':''}>Custom: set each team</option></select></label></div>
   <label class="c" style="margin:12px 0"><input type="checkbox" id="bonus" ${S.bonus?'checked':''} ${dis}><span>Meetings count: each solid answer adds 2 lottery balls</span></label>
   <div id="oddsbox">${oddsTable(!L)}</div>
-  <div class="fields" style="margin-top:14px"><label class="f">Pause before each name is revealed<select id="suspense">${[[0,'None'],[2,'2 seconds'],[3,'3 seconds'],[5,'5 seconds'],[8,'8 seconds']].map(([v,l])=>`<option value="${v}" ${(+S.suspense||0)===v?'selected':''}>${l}</option>`).join('')}</select></label></div>
+  <div class="fields" style="margin-top:14px"><label class="f">How each pick is revealed<select id="revealstyle">${[['card','Card flip'],['envelope','Sealed envelope'],['balls','Ball machine, then the card']].map(([v,l])=>`<option value="${v}" ${(S.reveal||'card')===v?'selected':''}>${l}</option>`).join('')}</select></label><label class="f">Pause before each name is revealed<select id="suspense">${[[0,'None'],[2,'2 seconds'],[3,'3 seconds'],[5,'5 seconds'],[8,'8 seconds']].map(([v,l])=>`<option value="${v}" ${(+S.suspense||0)===v?'selected':''}>${l}</option>`).join('')}</select></label></div>
+  <label class="c" style="margin-top:12px"><input type="checkbox" id="reps" ${S.reps!==false?'checked':''}><span>Team reps wait on stage and react when their pick is called (bigger screens only)</span></label>
   <div class="row" style="margin-top:12px"><button class="btn ghost sm" id="simgo">Run 10,000 practice lotteries</button></div><div id="simbox"></div>
   <details style="margin-top:14px" ${Object.keys(S.firsts||{}).some(k=>S.firsts[k])?'open':''}><summary class="note" style="cursor:pointer">Traded first-round picks</summary><p class="hint" style="margin:8px 0">If a team already traded its first-round pick, choose who owns it. The lottery still draws the original team, and the reveal says where the pick goes.</p>
   <div class="fields">${S.teams.map(t=>`<label class="f">${esc(t.name)}<select data-first="${t.id}" ${dis}><option value="">Keeps its pick</option>${S.teams.filter(o=>o.id!==t.id).map(o=>`<option value="${o.id}" ${(S.firsts||{})[t.id]===o.id?'selected':''}>Goes to ${esc(o.name)}</option>`).join('')}</select></label>`).join('')}</div></details>`;
@@ -468,7 +472,7 @@ function rSetup(){
     if(t.dataset.t){team(t.dataset.t)[t.dataset.k]=t.value;hard=false;S.sample=false}
     else if(t.id==='league'){S.league=t.value;hard=false}else if(t.id==='year'){S.year=t.value;hard=false}else if(t.id==='commishname'){S.commish=t.value;hard=false}
     else if(t.id==='voice'){S.voice=t.checked;hard=false}else if(t.id==='sound'){S.sound=t.checked;hard=false}else if(t.id==='voicename'){S.voiceName=t.value;hard=false}else if(t.id==='rate'){S.rate=+t.value;hard=false}
-    else if(t.id==='suspense'){S.suspense=+t.value;hard=false}
+    else if(t.id==='suspense'){S.suspense=+t.value;hard=false}else if(t.id==='revealstyle'){S.reveal=t.value;hard=false}else if(t.id==='reps'){S.reps=t.checked;hard=false}
     else if(t.id==='walk'){S.walk=t.value;hard=false}else if(t.id==='timer'){S.timer=+t.value;hard=false}else if(t.id==='autopick'){S.autopick=t.checked;hard=false}
     else if(L)return;
     else if(t.dataset.first){(S.firsts=S.firsts||{})[t.dataset.first]=t.value;hard=false}
@@ -572,7 +576,7 @@ function rLotto(){
     else if(b.id==='lcopy'){try{const img=$('#cardbox img'),blob=await (await fetch(img.src)).blob();await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);$('#lcnote').textContent='Copied.'}catch(x){$('#lcnote').textContent='Copy is blocked here. Press and hold, or right-click, the picture to save it.'}}
     else if(b.id==='lrev'){const t=team(L.order[next-1]),lab=next===1?'First Pick':ord(next)+' Pick',ow=firstOwner(t.id),sus=+S.suspense||0;begin();
       screen(`${S.year} ${S.league} lottery`,lab,'goes to…');
-      await ST.announce();await ST.showCard(lab);
+      await ST.announce();if((S.reveal||'card')==='balls')await ST.drawBall(t.color);await ST.showCard(lab,S.reveal||'card');
       let fl=null;const lead=next===1?`And the first overall pick in the ${S.year} ${S.league} draft goes to`:`The ${ord(next)} pick goes to`,show=()=>{
         fl=ST.flipCard({label:lab,name:t.name,sub:ow?'Pick goes to '+ow.name:t.mgr,color:t.color},next<=3);screen(next===1?'First overall pick':ord(next)+' pick',t.name,ow?'Pick goes to '+ow.name:t.mgr?'Manager · '+t.mgr:'');
         lower(String(next),t.name,[moveText(t.id,next),ow?'pick goes to '+ow.name:persona(t.id)?'Scouting report: '+persona(t.id):t.mgr].filter(Boolean).join(' · '),t,'Pick')};
@@ -580,6 +584,7 @@ function rLotto(){
         await say(lead,1800);for(let i=0;i<Math.round(sus/.8)&&!ST.state.skipping;i++){try{ST.sfx&&ST.sfx.thump&&ST.sfx.thump()}catch(x){}await ST.wait(800)}show();await say(t.name+'.',1300)}
       else await announce(lead,t.name+'.',show,1800);
       await fl;await ST.wait(1500);
+      if(S.reps!==false&&next!==1)await ST.react(t.id,(S.teams.findIndex(x=>x.id===t.id)+1-next)>0||next<=3?'up':'down');
       if(next===1)await ST.walkOn(t.color,true,+t.id.slice(1)||0);
       L.revealed++;save();end();render()}};
 }
