@@ -67,6 +67,16 @@ service cloud.firestore {
       allow delete: if signedInAs('keegan');
     }
 
+    // Draft room: everyone reads. Keegan opens, resets and manages it. Whoever is on the clock can add exactly one pick.
+    match /draftroom/{doc} {
+      allow read: if true;
+      allow create, delete: if signedInAs('keegan');
+      allow update: if signedInAs('keegan')
+        || (resource.data.turn is string && resource.data.turn in roster() && signedInAs(resource.data.turn)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['picks', 'turn', 'clockAt'])
+            && request.resource.data.picks.size() == resource.data.picks.size() + 1);
+    }
+
     // Games and scores come from games.json on the website, not the database.
     match /{document=**} {
       allow read, write: if false;

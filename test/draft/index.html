@@ -50,6 +50,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .otc #otimer{font-family:var(--display);font-weight:900;font-size:max(13px,1.9cqw);margin-left:auto;padding-left:1cqw;font-variant-numeric:tabular-nums}.otc #otimer.low{color:var(--live)}
 /* presenter mode: the stage fills the screen, one slim control bar underneath */
 .pbar{display:none}
+body.watch .steps,body.watch .pbar{display:none!important}
+body.watch .top{padding-bottom:6px}
 /* phone view (website only): follow the draft and send your pick */
 .phone{max-width:560px;margin:0 auto;padding:14px 14px 60px;display:grid;gap:14px}
 .phone h1{font-size:30px;font-weight:900}.phone h1 span{color:var(--gold)}
@@ -261,7 +263,7 @@ function fresh(){
     lottoN:6,rounds:3,snake:true,odds:'weighted',bonus:false,voice:true,voiceName:'buttery',rate:.95,sound:true,logo:'',walk:'r1',pool:'',
     phase:'setup',tab:'league',timer:0,autopick:false,trades:{},meet:{i:0,q:0},ans:{},lotto:null,picks:[],nid:10};
 }
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}try{pushShared()}catch(e){}}
+function save(){if(WATCH)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}try{pushShared()}catch(e){}}
 const team=id=>S.teams.find(t=>t.id===id);
 const N=()=>Math.min(Math.max(2,S.lottoN),S.teams.length);
 function solid(id){return (S.ans[id]||[]).filter(a=>a==='C'||a==='K').length}
@@ -356,40 +358,32 @@ function render(){
 }
 /* ---------- shared draft (website only): Keegan's screen runs the show, phones follow along and send picks ---------- */
 const ROSTER=[["keegan","Keegan"],["brady","Brady"],["cooper","Cooper"],["ashton","Ashton"],["devin","Devin"],["zach","Zach"],["ryan","Ryan"],["will","Will"],["randy","Randy"],["jake","Jake"]];
-const PHONE=/[?&]phone\b/.test(location.search);
-let fb=null,me=null,pushT=null,lastPush='';
-const pubState=()=>{const tot=total(),L=S.lotto,n=N();return{v:1,league:S.league,year:S.year,phase:S.phase,rounds:S.rounds,pool:S.pool.slice(0,60000),
-  teams:S.teams.map(t=>({id:t.id,name:t.name,mgr:t.mgr||'',color:t.color,pid:t.pid||''})),
-  ready:!!(L&&L.revealed>=n),lotto:L?{n,revealed:L.revealed,shown:L.order.slice(n-L.revealed)}:null,   // sealed picks are never sent
-  order:L&&L.revealed>=n?Array.from({length:tot},(_,k)=>slot(k).teamId):[],picks:S.picks.map(p=>({n:p.n,p:p.p||'',teamId:p.teamId})),at:Date.now()}};
-function pushShared(){if(!fb||me!=='keegan'||!S.share||PHONE)return;clearTimeout(pushT);pushT=setTimeout(()=>{const d=pubState(),sig=JSON.stringify({...d,at:0});if(sig===lastPush)return;lastPush=sig;fb.doc('draft/state').set(d).catch(e=>console.warn('share',e&&e.code))},400)}
-async function fbInit(){const cfg=window.FIREBASE_CONFIG;if(!window.firebase||!cfg||!cfg.apiKey){if(PHONE)phoneView();return}
-  try{if(!firebase.apps.length)firebase.initializeApp(cfg);fb=firebase.firestore();await firebase.auth().signInAnonymously();const uid=firebase.auth().currentUser.uid;const l=await fb.doc('links/'+uid).get();me=l.exists?l.data().pid:null}catch(e){console.warn('firebase',e);fb=fb||null}
-  if(PHONE)return phoneView();
+const WATCH=/[?&](watch|phone)\b/.test(location.search);   // watch mode: follow the commissioner's lottery live, read-only
+let fb=null,me=null,pushT=null,lastPush='',pendingD=null,lastNow=0;
+// what the commissioner's screen shares. Sealed lottery picks are never included.
+const pubState=()=>{const L=S.lotto,n=N(),small=u=>u&&u.length<200000?u:'';return{v:2,league:S.league,year:S.year,logo:small(S.logo),phase:S.phase,rounds:S.rounds,n,
+  teams:S.teams.map(t=>({id:t.id,name:t.name,mgr:t.mgr||'',color:t.color,pid:t.pid||'',logo:small(t.logo)})),balls:Object.fromEntries(S.teams.slice(0,n).map((t,i)=>[t.id,balls(i)])),
+  reveal:S.reveal||'card',reps:S.reps!==false,suspense:+S.suspense||0,firsts:S.firsts||{},
+  lotto:L?{n,revealed:L.revealed,shown:L.order.slice(n-L.revealed)}:null,now:S.nowPick||null,at:Date.now()}};
+function pushShared(){if(!fb||me!=='keegan'||!S.share||WATCH)return;clearTimeout(pushT);pushT=setTimeout(()=>{const d=pubState(),sig=JSON.stringify({...d,at:0});if(sig===lastPush)return;lastPush=sig;fb.doc('draft/state').set(d).catch(e=>console.warn('share',e&&e.code))},250)}
+async function fbInit(){const cfg=window.FIREBASE_CONFIG;if(!window.firebase||!cfg||!cfg.apiKey){if(WATCH)watchNote('This page could not reach the league database. Check your connection and reload.');return}
+  try{if(!firebase.apps.length)firebase.initializeApp(cfg);fb=firebase.firestore();await firebase.auth().signInAnonymously();const uid=firebase.auth().currentUser.uid;const l=await fb.doc('links/'+uid).get();me=l.exists?l.data().pid:null}catch(e){console.warn('firebase',e)}
+  if(WATCH){if(!fb)return watchNote('This page could not reach the league database. Check your connection and reload.');
+    fb.doc('draft/state').onSnapshot(d=>{pendingD=d.exists?d.data():null;if(!busy)applyRemote()},()=>watchNote('Lost the connection. Reload to try again.'));return}
   if(!fb)return;
   // first time on the site: match teams to the crew where the manager name makes it obvious
   if(!S.teams.some(t=>t.pid)){for(const t of S.teams){const m=(t.mgr||'').toLowerCase(),r=ROSTER.find(([id])=>m.startsWith(id.slice(0,4)));if(r)t.pid=r[0]}save()}
-  if(S.phase==='setup'&&!busy)rSetup();
-  // picks sent from phones: taken only from the person whose team is on the clock, for the current pick
-  fb.collection('draftPicks').onSnapshot(sn=>{if(me!=='keegan'||!S.share||busy||S.phase!=='draft')return;const k=S.picks.length;if(k>=total())return;const t=team(slot(k).teamId);
-    sn.docs.forEach(d=>{const x=d.data();if(d.id!==t.pid||x.k!==k||busy)return;const tk=new Set(S.picks.map(p=>p.n)),pl=pool().find(p=>p.n===x.player&&!tk.has(p.n));if(!pl)return;sel=pl;rDraft();const b=$('#pick');b&&b.click()})},()=>{})}
-function phoneView(){document.body.classList.add('isphone');const root=document.querySelector('.wrap');let D=null,q='',pick=null,sent=-1;
-  const nameOf=id=>(ROSTER.find(r=>r[0]===id)||[,'?'])[1];
-  const draw=()=>{if(!fb){root.innerHTML='<div class="phone"><div class="card"><h2>Not connected</h2><p class="hint">This page could not reach the league database. Check your connection and reload.</p></div></div>';return}
-    if(!D){root.innerHTML='<div class="phone"><div class="card"><h2>Draft Night</h2><p class="hint">Waiting for the commissioner to start sharing the draft.</p></div></div>';return}
-    const T=id=>D.teams.find(t=>t.id===id)||{name:'?',color:'#888'},mine=D.teams.find(t=>t.pid&&t.pid===me),k=D.picks.length,tot=D.order.length,on=D.phase==='draft'&&D.ready&&k<tot?T(D.order[k]):null,myTurn=!!(on&&mine&&on.id===mine.id);
-    const tk=new Set(D.picks.map(p=>p.n)),lines=(D.pool||'').split('\n').map(l=>l.trim()).filter(Boolean),pl=(lines.length?lines.map(l=>{const [a,b]=l.split(/[,\t]/).map(x=>x.trim());return{n:a,p:(b||'').toUpperCase()}}):DEFAULT_POOL).filter(p=>!tk.has(p.n));
-    let h=`<div class="phone"><h1>${esc(D.league)} <span>Draft Night</span></h1><div class="who">${me?`Signed in as <b>${esc(nameOf(me))}</b>${mine?' · '+esc(mine.name):' · no team is matched to you yet'}`:'Not signed in. Open <a href="../parlay/">Group Parlay</a>, sign in with your PIN, then come back.'}</div>`;
-    if(D.phase==='lotto'||(D.lotto&&!D.ready)){const L=D.lotto;h+=`<div class="card"><h3>Lottery</h3>${L&&L.revealed?`<ol start="${L.n-L.revealed+1}">${L.shown.map((id,i)=>`<li>${badge(T(id),18)} ${esc(T(id).name)}</li>`).join('')}</ol>`:'<p class="note">No picks revealed yet.</p>'}</div>`}
-    if(on){h+=`<div class="card ${myTurn?'mine':''}"><div class="note">On the clock · pick ${k+1} of ${tot}</div><div class="big" style="display:flex;gap:10px;align-items:center;margin-top:6px">${badge(on,34)}<span>${esc(on.name)}</span></div>${myTurn?'<p class="hint" style="margin:10px 0 0;color:var(--gold)">You are on the clock.</p>':''}</div>`;
-      if(myTurn){const list=pl.filter(p=>p.n.toLowerCase().includes(q.toLowerCase())).slice(0,80);h+=`<div class="card"><label class="f">Find a player<input type="text" id="phq" value="${esc(q)}" placeholder="Search by name" autocomplete="off"></label><div class="players" style="margin-top:10px">${list.map(p=>`<button data-p="${esc(p.n)}" aria-pressed="${pick===p.n}"><span class="pos">${esc(p.p)}</span><span>${esc(p.n)}</span></button>`).join('')||'<p class="note" style="padding:10px">No players match.</p>'}</div><div class="row" style="margin-top:12px"><button class="btn" id="phsend" ${pick&&sent!==k?'':'disabled'}>${sent===k?'Sent. Watch the big screen':pick?'Send pick: '+esc(pick):'Choose a player'}</button></div></div>`}}
-    else if(D.phase==='done')h+='<div class="card"><h3>Draft complete</h3></div>';
-    else if(D.phase!=='lotto')h+='<div class="card"><p class="note" style="margin:0">The draft has not started yet.</p></div>';
-    if(D.picks.length)h+=`<div class="card"><h3>Picks so far</h3><ol reversed start="${D.picks.length}">${D.picks.map(p=>`<li>${esc(p.n)} <span class="note">${esc(p.p)} · ${esc(T(p.teamId).name)}</span></li>`).reverse().slice(0,40).join('')}</ol></div>`;
-    root.innerHTML=h+'<p class="note" style="text-align:center"><a href="../">Home</a></p></div>';const i=$('#phq');if(i&&document.activeElement!==i&&q){i.focus();i.setSelectionRange(q.length,q.length)}};
-  root.oninput=e=>{if(e.target.id==='phq'){q=e.target.value;draw()}};
-  root.onclick=e=>{const b=e.target.closest('button');if(!b||!D)return;if(b.dataset.p){pick=b.dataset.p;draw()}else if(b.id==='phsend'&&pick&&me){const k=D.picks.length,p=pick;const pos=(DEFAULT_POOL.find(x=>x.n===p)||{}).p||'';fb.doc('draftPicks/'+me).set({k,player:p,pos,at:Date.now()}).then(()=>{sent=k;pick=null;q='';draw()},()=>{b.textContent='Could not send. Try again'})}};
-  draw();if(fb)fb.doc('draft/state').onSnapshot(d=>{D=d.exists?d.data():null;draw()},()=>{})}
+  if(S.phase==='setup'&&!busy)rSetup()}
+let watchMsg='Waiting for the commissioner to share the lottery.';
+function watchNote(m){watchMsg=m;if(S&&!busy)render()}
+// watch mode: rebuild the show from what the commissioner shared, then play any reveal that just started
+function applyRemote(){const D=pendingD;if(!D){watchNote('Waiting for the commissioner to share the lottery.');return}
+  S.league=D.league;S.year=D.year;S.logo=D.logo||'';S.rounds=D.rounds||3;S.teams=D.teams.map(t=>({...t}));S.lottoN=D.n||(D.lotto&&D.lotto.n)||S.teams.length;S.odds='custom';S.custom=D.balls||{};S.bonus=false;
+  S.reveal=D.reveal||'card';S.reps=D.reps!==false;S.suspense=D.suspense||0;S.firsts=D.firsts||{};S.phase='lotto';
+  const n=N(),ids=S.teams.slice(0,n).map(t=>t.id);
+  if(D.lotto){const shown=D.lotto.shown||[];let rest=ids.filter(id=>!shown.includes(id));const nw=D.now&&rest.includes(D.now.id)?D.now.id:null;if(nw)rest=rest.filter(id=>id!==nw).concat(nw);S.lotto={order:rest.concat(shown),revealed:D.lotto.revealed}}else S.lotto=null;
+  watchMsg=D.lotto?'':'The lottery has not been drawn yet.';brandUp();render();
+  if(D.now&&D.now.at>lastNow&&S.lotto&&S.lotto.revealed<n&&n-S.lotto.revealed===D.now.k&&S.lotto.order[D.now.k-1]===D.now.id){const fresh=Date.now()-D.now.at<30000;lastNow=D.now.at;if(fresh)revealNext(true)}}
 /* ---------- presenter mode, shortcuts, pick timer ---------- */
 const primary=()=>['lrev','lrun','ldraft','mgo','pick'].map(i=>document.getElementById(i)).find(b=>b&&!b.disabled);
 function pbar(){const el=$('#pbar'),p=primary(),ph=S.phase;let h='';
@@ -439,7 +433,7 @@ function rSetup(){
   ${S.logo?'<div class="row" style="margin-bottom:12px"><button class="btn ghost sm" id="rmlogo">Remove league logo</button></div>':''}
   <ul class="teams" id="teams">${teamRows()}</ul>
   <div class="row" style="margin-top:12px"><button class="btn ghost sm" id="add" ${dis}>Add team</button><button class="btn ghost sm" id="reset">Start over</button></div>
-  ${fb?`<div class="card" style="margin-top:14px;background:#0b1220"><h3>Phones</h3>${me==='keegan'?`<label class="c"><input type="checkbox" id="share" ${S.share?'checked':''}><span>Share this draft so everyone can follow on their phone and send their own pick</span></label><p class="note" style="margin:8px 0 0">Phone link: <b>${esc(location.origin+location.pathname)}?phone</b><br>Each person signs in on Group Parlay first. Set whose phone picks for each team with the "Phone" menu under the team.</p>`:`<p class="note" style="margin:0">Only Keegan's signed-in device can share the draft to phones. ${me?'You are signed in as '+esc(me)+'.':'This device is not signed in on Group Parlay.'}</p>`}</div>`:''}
+  ${fb?`<div class="card" style="margin-top:14px;background:#0b1220"><h3>Phones</h3>${me==='keegan'?`<label class="c"><input type="checkbox" id="share" ${S.share?'checked':''}><span>Broadcast the lottery so everyone can watch it live on their phone</span></label><p class="note" style="margin:8px 0 0">Watch link: <b>${esc(location.origin+location.pathname)}?watch</b><br>The draft itself happens in the <a href="../room/" style="color:var(--gold)">draft room</a>, where everyone picks from their own phone. The "Phone" menu under each team says whose team it is.</p>`:`<p class="note" style="margin:0">Only Keegan's signed-in device can broadcast the lottery. ${me?'You are signed in as '+esc(me)+'.':'This device is not signed in on Group Parlay.'}</p>`}</div>`:''}
   <details style="margin-top:14px" ${L?'':''}><summary class="note" style="cursor:pointer">Paste a whole league</summary><label class="f" style="margin-top:8px">One team per line, worst record first, as "Team name, manager"<textarea id="paste" ${dis} placeholder="Joe Mixons Day Care, UrnUrn"></textarea></label><div class="row" style="margin-top:8px"><button class="btn ghost sm" id="pastego" ${dis}>Replace the teams with this list</button><span class="note" id="pastenote"></span></div></details>`;
   const lottery=`<h2>Lottery</h2><div class="fields"><label class="f">Teams in the lottery<select id="lotton" ${dis}>${S.teams.map((t,i)=>i?`<option value="${i+1}" ${i+1===N()?'selected':''}>${i+1===S.teams.length?'All '+(i+1):i+1}</option>`:'').join('')}</select></label><label class="f">Odds<select id="odds" ${dis}><option value="weighted" ${S.odds==='weighted'?'selected':''}>Weighted to worst record</option><option value="flat" ${S.odds==='flat'?'selected':''}>Equal for everyone</option><option value="custom" ${S.odds==='custom'?'selected':''}>Custom: set each team</option></select></label></div>
   <label class="c" style="margin:12px 0"><input type="checkbox" id="bonus" ${S.bonus?'checked':''} ${dis}><span>Meetings count: each solid answer adds 2 lottery balls</span></label>
@@ -555,26 +549,10 @@ function resultsCard(){const n=N(),L=S.lotto,W=1080,rh=104,H=250+n*rh+70,c=docum
     g.textAlign='right';g.font=`900 40px ${F}`;g.fillStyle=d>0?'#4cc38a':d<0?'#e5484d':'#9fb1cf';g.fillText(d>0?'▲ '+d:d<0?'▼ '+(-d):'—',W-70,cy)}
   g.textAlign='center';g.fillStyle='#9fb1cf';g.font='600 22px Barlow,system-ui,sans-serif';g.fillText('Arrows show the move from each team\'s seed',W/2,H-44);
   return Promise.all(jobs).then(()=>c)}
-function rLotto(){
-  const n=N(),L=S.lotto,rev=L?L.revealed:0,next=n-rev,log=S.drawLog||[],tm=x=>new Date(x).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
-  let rows='';if(L)for(let p=n;p>=1;p--){const shown=p>n-rev,t=team(L.order[p-1]),ow=shown&&firstOwner(t.id);rows+=`<tr><td class="num"><b>${p}</b></td><td>${shown?`${badge(t,20)} ${esc(t.name)}${ow?` <span class="tag g">to ${esc(abbr(ow.name))}</span>`:''}`:'<span class="note">Sealed</span>'}</td><td>${shown?esc(t.mgr):''}</td><td class="r">${shown?moveTag(t.id,p):''}</td></tr>`}
-  const live=L&&rev<n?liveOdds():null,p0=pcts(),left=L?L.order.slice(0,n-rev):[];
-  $('#panel').innerHTML=`<div class="cols"><div class="card"><h2>Draft lottery</h2>
-  ${!L?`<p class="hint">Balls follow the odds set in Setup. Each pick is drawn in turn and a team that is drawn leaves the machine. Results stay sealed until you reveal them.</p><button class="btn" id="lrun">Draw the lottery</button>`
-   :rev<n?`<p class="hint">The draw is locked in. Reveal from the last lottery pick up to first overall.</p><button class="btn" id="lrev">Reveal the ${next===1?'first overall pick':ord(next)+' pick'}</button>`
-   :`<p class="hint">The order is set. ${esc(team(L.order[0]).name)} picks first.</p><div class="row"><button class="btn" id="ldraft">Start the draft</button><button class="btn ghost sm" id="lcard">Make a results picture</button><button class="btn ghost sm" id="lredo">Redraw lottery</button></div>`}
-  ${log.length?`<p class="note" style="margin:10px 0 0">Draw log: this lottery has been drawn <b>${log.length}</b> time${log.length>1?'s':''} (${log.slice(-6).map(tm).join(', ')}). Everyone can see if it was redone.</p>`:''}
-  <div id="cardbox"></div>
-  ${L?`<div class="scroll" style="margin-top:14px"><table><thead><tr><th>Pick</th><th>Team</th><th>Manager</th><th class="r">Vs seed</th></tr></thead><tbody>${rows}</tbody></table></div>`:''}</div>
-  <div class="card">${live?`<h3>Still in play</h3><div class="scroll"><table><thead><tr><th>Team</th><th class="r">Going in</th><th class="r">Chance at #1 now</th></tr></thead><tbody>${S.teams.slice(0,n).filter(t=>left.includes(t.id)).map(t=>{const i=S.teams.indexOf(t);return `<tr><td>${badge(t,20)} ${esc(t.name)}</td><td class="r num">${p0[i].toFixed(1)}%</td><td class="r num"><b>${live[t.id].toFixed(1)}%</b></td></tr>`}).join('')}</tbody></table></div>`:`<h3>Odds going in</h3>${oddsTable()}`}${S.teams.length>n?`<p class="note" style="margin-top:10px">Picks ${n+1} to ${S.teams.length} go to the other teams in seed order.</p>`:''}</div></div>`;
-  $('#panel').oninput=null;
-  $('#panel').onclick=async e=>{const b=e.target.closest('button');if(!b||busy)return;
-    if(b.id==='lrun'){runLottery();render()}
-    else if(b.id==='lredo'){if(b.dataset.sure){S.lotto=null;S.picks=[];S.trades={};save();render()}else{b.dataset.sure=1;b.textContent='Click again to redraw (it goes in the draw log)'}}
-    else if(b.id==='ldraft')go('draft');
-    else if(b.id==='lcard'){const c=await resultsCard(),u=c.toDataURL('image/png');$('#cardbox').innerHTML=`<div style="margin-top:12px"><img src="${u}" alt="Lottery results picture" style="max-width:100%;width:360px;border:1px solid var(--line);border-radius:6px;display:block"><div class="row" style="margin-top:8px"><a class="btn ghost sm" href="${u}" download="lottery-results.png" style="text-decoration:none">Download</a><button class="btn ghost sm" id="lcopy">Copy picture</button><span class="note" id="lcnote">Or press and hold the picture to save it.</span></div></div>`}
-    else if(b.id==='lcopy'){try{const img=$('#cardbox img'),blob=await (await fetch(img.src)).blob();await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);$('#lcnote').textContent='Copied.'}catch(x){$('#lcnote').textContent='Copy is blocked here. Press and hold, or right-click, the picture to save it.'}}
-    else if(b.id==='lrev'){const t=team(L.order[next-1]),lab=next===1?'First Pick':ord(next)+' Pick',ow=firstOwner(t.id),sus=+S.suspense||0;begin();
+// reveal the next lottery pick. On the commissioner's screen this also tells the phones to play it; in watch mode it only plays.
+async function revealNext(watch){const L=S.lotto,n=N(),next=n-L.revealed;if(busy||next<1)return;
+  if(!watch){S.nowPick={k:next,id:L.order[next-1],at:Date.now()};save()}
+  const t=team(L.order[next-1]),lab=next===1?'First Pick':ord(next)+' Pick',ow=firstOwner(t.id),sus=+S.suspense||0;begin();
       screen(`${S.year} ${S.league} lottery`,lab,'goes to…');
       await ST.announce();if((S.reveal||'card')==='balls')await ST.drawBall(t.color);await ST.showCard(lab,S.reveal||'card');
       let fl=null;const lead=next===1?`And the first overall pick in the ${S.year} ${S.league} draft goes to`:`The ${ord(next)} pick goes to`,show=()=>{
@@ -586,7 +564,29 @@ function rLotto(){
       await fl;await ST.wait(1500);
       if(S.reps!==false&&next!==1)await ST.react(t.id,(S.teams.findIndex(x=>x.id===t.id)+1-next)>0||next<=3?'up':'down');
       if(next===1)await ST.walkOn(t.color,true,+t.id.slice(1)||0);
-      L.revealed++;save();end();render()}};
+  if(watch){end();applyRemote()}else{L.revealed++;save();end();render()}}
+function rLotto(){
+  const n=N(),L=S.lotto,rev=L?L.revealed:0,next=n-rev,log=S.drawLog||[],tm=x=>new Date(x).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
+  let rows='';if(L)for(let p=n;p>=1;p--){const shown=p>n-rev,t=team(L.order[p-1]),ow=shown&&firstOwner(t.id);rows+=`<tr><td class="num"><b>${p}</b></td><td>${shown?`${badge(t,20)} ${esc(t.name)}${ow?` <span class="tag g">to ${esc(abbr(ow.name))}</span>`:''}`:'<span class="note">Sealed</span>'}</td><td>${shown?esc(t.mgr):''}</td><td class="r">${shown?moveTag(t.id,p):''}</td></tr>`}
+  const live=L&&rev<n?liveOdds():null,p0=pcts(),left=L?L.order.slice(0,n-rev):[];
+  $('#panel').innerHTML=`<div class="cols"><div class="card"><h2>Draft lottery</h2>
+  ${WATCH?`<p class="hint">${watchMsg?esc(watchMsg):rev<n?'You are watching live. Each pick plays here when the commissioner reveals it.':'The lottery is complete.'}</p><div class="row"><button class="btn ghost sm" id="wsound">Turn sound on</button>${rev>=n&&L?'<a class="btn sm" href="../room/" style="text-decoration:none">Open the draft room</a>':''}<a class="btn ghost sm" href="../" style="text-decoration:none">Home</a></div>`:!L?`<p class="hint">Balls follow the odds set in Setup. Each pick is drawn in turn and a team that is drawn leaves the machine. Results stay sealed until you reveal them.</p><button class="btn" id="lrun">Draw the lottery</button>`
+   :rev<n?`<p class="hint">The draw is locked in. Reveal from the last lottery pick up to first overall.</p><button class="btn" id="lrev">Reveal the ${next===1?'first overall pick':ord(next)+' pick'}</button>`
+   :`<p class="hint">The order is set. ${esc(team(L.order[0]).name)} picks first.</p><div class="row"><button class="btn" id="ldraft">Start the draft</button><button class="btn ghost sm" id="lcard">Make a results picture</button><button class="btn ghost sm" id="lredo">Redraw lottery</button></div>`}
+  ${log.length?`<p class="note" style="margin:10px 0 0">Draw log: this lottery has been drawn <b>${log.length}</b> time${log.length>1?'s':''} (${log.slice(-6).map(tm).join(', ')}). Everyone can see if it was redone.</p>`:''}
+  <div id="cardbox"></div>
+  ${L?`<div class="scroll" style="margin-top:14px"><table><thead><tr><th>Pick</th><th>Team</th><th>Manager</th><th class="r">Vs seed</th></tr></thead><tbody>${rows}</tbody></table></div>`:''}</div>
+  <div class="card">${live?`<h3>Still in play</h3><div class="scroll"><table><thead><tr><th>Team</th><th class="r">Going in</th><th class="r">Chance at #1 now</th></tr></thead><tbody>${S.teams.slice(0,n).filter(t=>left.includes(t.id)).map(t=>{const i=S.teams.indexOf(t);return `<tr><td>${badge(t,20)} ${esc(t.name)}</td><td class="r num">${p0[i].toFixed(1)}%</td><td class="r num"><b>${live[t.id].toFixed(1)}%</b></td></tr>`}).join('')}</tbody></table></div>`:`<h3>Odds going in</h3>${oddsTable()}`}${S.teams.length>n?`<p class="note" style="margin-top:10px">Picks ${n+1} to ${S.teams.length} go to the other teams in seed order.</p>`:''}</div></div>`;
+  $('#panel').oninput=null;
+  $('#panel').onclick=async e=>{const b=e.target.closest('button');if(!b||busy)return;
+    if(b.id==='wsound'){try{ST.setSound(true);S.sound=true;S.voice=true;pickDevVoice();const u=new SpeechSynthesisUtterance('Sound is on');const v=speechSynthesis.getVoices().find(v=>'dev:'+v.name===S.voiceName);if(v)u.voice=v;speechSynthesis.speak(u);b.textContent='Sound is on'}catch(x){b.textContent='Sound is not available'}return}
+    if(WATCH)return;
+    if(b.id==='lrun'){runLottery();render()}
+    else if(b.id==='lredo'){if(b.dataset.sure){S.lotto=null;S.picks=[];S.trades={};save();render()}else{b.dataset.sure=1;b.textContent='Click again to redraw (it goes in the draw log)'}}
+    else if(b.id==='ldraft')go('draft');
+    else if(b.id==='lcard'){const c=await resultsCard(),u=c.toDataURL('image/png');$('#cardbox').innerHTML=`<div style="margin-top:12px"><img src="${u}" alt="Lottery results picture" style="max-width:100%;width:360px;border:1px solid var(--line);border-radius:6px;display:block"><div class="row" style="margin-top:8px"><a class="btn ghost sm" href="${u}" download="lottery-results.png" style="text-decoration:none">Download</a><button class="btn ghost sm" id="lcopy">Copy picture</button><span class="note" id="lcnote">Or press and hold the picture to save it.</span></div></div>`}
+    else if(b.id==='lcopy'){try{const img=$('#cardbox img'),blob=await (await fetch(img.src)).blob();await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);$('#lcnote').textContent='Copied.'}catch(x){$('#lcnote').textContent='Copy is blocked here. Press and hold, or right-click, the picture to save it.'}}
+    else if(b.id==='lrev')revealNext(false)};
 }
 
 let filt='ALL',sel=null,query='';
@@ -643,7 +643,7 @@ function rDone(){
 /* ---------- boot ---------- */
 function start(d){
   let st=d&&d.v===1?d:null;if(!st){try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.v===1)st=j}catch(e){}}if(st&&st.sample)st=null;
-  S=st||fresh();if(PHONE){fbInit();return}if(!['setup','meet','lotto','draft','done'].includes(S.phase))S.phase='setup';S.trades=S.trades||{};S.tab=S.tab||'league';render();brandUp();pickDevVoice();
+  if(WATCH){st=null;document.body.classList.add('watch')}S=st||fresh();if(WATCH){S.phase='lotto';S.voice=false;S.sound=false}if(!['setup','meet','lotto','draft','done'].includes(S.phase))S.phase='setup';S.trades=S.trades||{};S.tab=S.tab||'league';render();brandUp();pickDevVoice();
   try{window.claude?.hot?.snapshot(()=>S)}catch(e){}
   try{window.claude?.use?.('tts').then(t=>{tts=t;try{t&&t.onLine&&t.onLine(e=>{lineCb&&lineCb(e)})}catch(e){}if(S.phase==='setup'&&!busy)rSetup()},()=>{})}catch(e){}
   fbInit();
