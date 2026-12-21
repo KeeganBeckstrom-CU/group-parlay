@@ -51,6 +51,22 @@ service cloud.firestore {
         && request.resource.data.weeks is map;
     }
 
+    // Draft Night: everyone can follow the show; only Keegan's signed-in device runs it.
+    match /draft/{doc} {
+      allow read: if true;
+      allow write: if doc == 'state' && signedInAs('keegan');
+    }
+
+    // Draft Night picks sent from phones: each person sends only their own; Keegan can clear them.
+    match /draftPicks/{pid} {
+      allow read: if true;
+      allow create, update: if pid in roster() && signedInAs(pid)
+        && request.resource.data.keys().hasOnly(['k', 'player', 'pos', 'at'])
+        && request.resource.data.k is int
+        && request.resource.data.player is string && request.resource.data.player.size() <= 60;
+      allow delete: if signedInAs('keegan');
+    }
+
     // Games and scores come from games.json on the website, not the database.
     match /{document=**} {
       allow read, write: if false;
