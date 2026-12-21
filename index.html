@@ -90,7 +90,7 @@ footer{margin-top:28px;color:var(--muted);font-size:13px}
 </script>
 <script>
 // Self-update, same as the parlay app: reload into a new APP_VERSION so nobody has to close the app.
-const APP_VERSION="2026-12-20-simple";
+const APP_VERSION="2026-12-20-chat";
 let lastVerCheck=0;
 async function checkVersion(){if(Date.now()-lastVerCheck<60e3)return;lastVerCheck=Date.now();
   try{const txt=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"");const m=txt.match(/APP_VERSION="([^"]+)"/);
