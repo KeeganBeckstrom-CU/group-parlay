@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800;900&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="./logos.js"></script>
+<script src="./rookie-draft.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -288,6 +289,10 @@ const PERSONA={C:'Company Player',K:'Franchise Cornerstone',M:'Loose Cannon',S:'
 let S;
 // give each team its Sleeper logo (matched by manager name) unless one was uploaded
 const stockLogo=t=>(window.TEAM_LOGOS||{})[String(t.mgr||'').trim().toLowerCase()]||'';
+// rookie draft on the league site: four rounds, same order every round, and the first-round picks that were already traded
+function rookieDefaults(){const R=window.ROOKIE_DRAFT;if(!R||S.rookieSet)return;S.rookieSet=true;S.rounds=R.rounds;S.snake=R.snake;
+  const low=x=>String(x||'').trim().toLowerCase(),by=m=>S.teams.find(t=>low(t.mgr)===low(m));
+  if(!Object.keys(S.firsts||{}).some(k=>S.firsts[k])){S.firsts={};for(const [r,a,b] of window.PICK_TRADES||[]){const f=by(a),t=by(b);if(r===1&&f&&t)S.firsts[f.id]=t.id}}}
 function fillLogos(){for(const t of S.teams)if(!t.logo){const u=stockLogo(t);if(u)t.logo=u}}
 function fresh(){
   const names=[['Team wschieber','wschieber'],['Joe Mixons Day Care','UrnUrn'],['MarlBurrow Reds','Ryanlip'],['אין יותר התעסקות','cakejassel'],['Amon Ra the Sun God 👑','Keeganbeckstrom'],['Its Gonna Be Maye','Randall123'],['In Fagnano We Trust','ashtonstants'],['To Infinity and Bijan','zmassat'],['Ja’Marr Chase Bank💰','bradybeckstrom'],['Stop Step-Burrow!!','CoopDaddy96']];
@@ -648,9 +653,10 @@ function resultsCard(){const n=N(),L=S.lotto,W=1080,rh=104,H=250+n*rh+70,c=docum
   return Promise.all(jobs).then(()=>c)}
 // the commissioner opens the phone draft room straight from here: teams, lottery order, traded picks and the player list
 async function openRoom(note){const ref=fb.doc('draftroom/main');try{const cur=await ref.get();if(cur.exists&&(cur.data().picks||[]).length){note.innerHTML=`The draft room is already open with ${cur.data().picks.length} pick${cur.data().picks.length>1?'s':''} made. <a href="../room/" style="color:var(--gold)">Go to the draft room</a>`;return}
-    const order=baseOrder(),tr=S.trades||{},pidOf=id=>(team(id)||{}).pid||'';
+    const built=window.buildRookieRoom&&window.buildRookieRoom(S);
+    if(built)await ref.set(built.doc);else{const order=baseOrder(),tr=S.trades||{},pidOf=id=>(team(id)||{}).pid||'';
     await ref.set({v:1,league:S.league||'Dynasty PPR',year:S.year||'',rounds:S.rounds||3,snake:S.snake!==false,timer:+S.timer||0,autopick:!!S.autopick,pool:(S.pool||'').slice(0,80000),
-      teams:S.teams.map(t=>({id:t.id,name:t.name,mgr:t.mgr||'',color:t.color,pid:t.pid||'',logo:t.logo&&t.logo!==stockLogo(t)&&t.logo.length<60000?t.logo:''})),order,trades:tr,picks:[],clockAt:Date.now(),turn:pidOf(tr[0]||order[0])});
+      teams:S.teams.map(t=>({id:t.id,name:t.name,mgr:t.mgr||'',color:t.color,pid:t.pid||'',logo:t.logo&&t.logo!==stockLogo(t)&&t.logo.length<60000?t.logo:''})),order,trades:tr,picks:[],clockAt:Date.now(),turn:pidOf(tr[0]||order[0])})}
     S.roomOpen=Date.now();save();render()}catch(e){note.textContent=e&&e.code==='permission-denied'?'Only the commissioner\'s signed-in device can open the draft room.':'The draft room did not open. Check your connection and try again.'}}
 // reveal the next lottery pick. On the commissioner's screen this also tells the phones to play it; in watch mode it only plays.
 async function revealNext(watch){const L=S.lotto,n=N(),next=revSeq(n)[L.revealed],quick=next===2&&L.revealed>0;if(busy||!next)return;
@@ -683,7 +689,7 @@ function rLotto(){
       const si=S.teams.indexOf(mine),pos=L?L.order.indexOf(mine.id)+1:0,got=pos&&shn.has(pos);
       return `<p class="you">${badge(mine,22)} You are <b>${esc(mine.name)}</b>. ${si>=n?`Your pick is set at #${si+1}, outside the lottery.`:got?`You have the <b>${pos===1?'first overall':ord(pos)}</b> pick.`:L&&rev>0?`Still in play. Chance at #1 now: <b>${(liveOdds()[mine.id]||0).toFixed(1)}%</b>`:`Seed ${si+1}. Chance at #1: <b>${pcts()[si].toFixed(1)}%</b>`}</p>`})()}<p class="hint">${watchMsg?esc(watchMsg):rev<n?(rev?'Live. The next pick plays here when it is revealed.':'You are in. Picks play here as they are revealed.'):'The lottery is complete.'}</p><div class="row">${S.sound?'':'<button class="btn" id="wsound">Tap to turn sound on</button>'}${rev>=n&&L?'<a class="btn sm" href="../room/" style="text-decoration:none">Open the draft room</a>':''}<a class="btn ghost sm" href="../" style="text-decoration:none">Home</a>${me==='keegan'?'<a class="btn ghost sm" href="./" style="text-decoration:none">Commissioner: run the show</a>':''}</div>`:!L?`<p class="hint">${lite?'Draw when everyone has tapped Join Lottery. The order stays sealed until you reveal each pick.':'Balls follow the odds set in Setup. Each pick is drawn in turn and a team that is drawn leaves the machine. Results stay sealed until you reveal them.'}</p>${fb&&me==='keegan'&&(!S.share||S.teams.some(t=>!t.pid))?`<ul class="ready" style="margin:0 0 12px">${!S.share?'<li class="no">Broadcast is off, so nobody can watch. Turn it on in Settings, under More options.</li>':''}${S.teams.some(t=>!t.pid)?`<li class="no">${S.teams.filter(t=>!t.pid).length} team(s) have no owner yet: ${S.teams.filter(t=>!t.pid).map(t=>esc(t.name)).join(', ')}. They can still watch.</li>`:''}</ul>`:''}<button class="btn" id="lrun">Draw the lottery</button>`
    :rev<n?`<p class="hint">${lite?'The order is sealed. Reveal one pick at a time.':'The draw is locked in. Reveal from the last lottery pick up to third, then first overall. The second pick follows right after.'}</p><div class="row"><button class="btn" id="lrev">Reveal the ${next===1?'first overall pick':ord(next)+' pick'}</button><button class="btn ghost sm" id="lredo">Reset the lottery</button></div>`
-   :`<p class="hint">The order is set. ${esc(team(L.order[0]).name)} picks first.</p>${fb&&me==='keegan'?(S.roomOpen?`<p class="hint" style="color:var(--good)">The draft room is open on everyone's phone.</p>`:'')+`<div class="row">${S.roomOpen?'<a class="btn" href="../room/" style="text-decoration:none">Go to the draft room</a>':'<button class="btn" id="lroom">Open the draft room on everyone\'s phone</button>'}<button class="btn ghost sm" id="lcard">Make a results picture</button><button class="btn ghost sm" id="lredo">Reset the lottery</button></div><p class="note" id="lroomnote" style="margin:8px 0 0">${S.teams.some(t=>!t.pid)?`${S.teams.filter(t=>!t.pid).length} team(s) have no person matched yet, so you would pick for them. Fix that in Setup first if you want them picking themselves.`:''}</p>`
+   :`<p class="hint">The order is set. ${esc(team(L.order[0]).name)} picks first.</p>${fb&&me==='keegan'?(S.roomOpen?`<p class="hint" style="color:var(--good)">The draft room is open on everyone's phone.</p>`:'')+`<div class="row">${S.roomOpen?'<a class="btn" href="../room/" style="text-decoration:none">Go to the draft room</a>':'<button class="btn" id="lroom">Open the rookie draft on everyone\'s phone</button>'}<button class="btn ghost sm" id="lcard">Make a results picture</button><button class="btn ghost sm" id="lredo">Reset the lottery</button></div><p class="note" id="lroomnote" style="margin:8px 0 0">${S.teams.some(t=>!t.pid)?`${S.teams.filter(t=>!t.pid).length} team(s) have no person matched yet, so you would pick for them. Fix that in Setup first if you want them picking themselves.`:''}</p>`
      :`<div class="row"><button class="btn" id="ldraft">Start the draft</button><button class="btn ghost sm" id="lcard">Make a results picture</button><button class="btn ghost sm" id="lredo">Reset the lottery</button></div>`}`}
   ${log.length>(lite?1:0)&&!WATCH?`<p class="note" style="margin:10px 0 0">Draw log: this lottery has been drawn <b>${log.length}</b> time${log.length>1?'s':''} (${log.slice(-6).map(tm).join(', ')}). Everyone can see if it was redone.</p>`:''}
   <div id="cardbox"></div>
@@ -696,7 +702,7 @@ function rLotto(){
     if(b.id==='lrun'){runLottery();render()}
     else if(b.id==='lredo'){if(b.dataset.sure){S.lotto=null;S.picks=[];S.trades={};S.nowPick=null;S.roomOpen=0;save();render()}else{b.dataset.sure=1;b.textContent='Click again: this clears the results on every phone'}}
     else if(b.id==='ldraft')go('draft');
-    else if(b.id==='lroom'){b.disabled=true;b.textContent='Opening…';await openRoom($('#lroomnote'));if(!S.roomOpen){b.disabled=false;b.textContent='Open the draft room on everyone\'s phone'}}
+    else if(b.id==='lroom'){b.disabled=true;b.textContent='Opening…';await openRoom($('#lroomnote'));if(!S.roomOpen){b.disabled=false;b.textContent='Open the rookie draft on everyone\'s phone'}}
     else if(b.id==='lcard'){const c=await resultsCard(),u=c.toDataURL('image/png');$('#cardbox').innerHTML=`<div style="margin-top:12px"><img src="${u}" alt="Lottery results picture" style="max-width:100%;width:360px;border:1px solid var(--line);border-radius:6px;display:block"><div class="row" style="margin-top:8px"><a class="btn ghost sm" href="${u}" download="lottery-results.png" style="text-decoration:none">Download</a><button class="btn ghost sm" id="lcopy">Copy picture</button><span class="note" id="lcnote">Or press and hold the picture to save it.</span></div></div>`}
     else if(b.id==='lcopy'){try{const img=$('#cardbox img'),blob=await (await fetch(img.src)).blob();await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);$('#lcnote').textContent='Copied.'}catch(x){$('#lcnote').textContent='Copy is blocked here. Press and hold, or right-click, the picture to save it.'}}
     else if(b.id==='lrev')revealNext(false)};
@@ -756,7 +762,7 @@ function rDone(){
 /* ---------- boot ---------- */
 function start(d){
   let st=d&&d.v===1?d:null;if(!st){try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.v===1)st=j}catch(e){}}if(st&&st.sample)st=null;
-  if(WATCH){st=null;document.body.classList.add('watch')}wasFresh=!st;S=st||fresh();fillLogos();if(SETTINGS&&!WATCH){S.phase='setup';S.tab='league';setTimeout(()=>{try{$('#panel').scrollIntoView()}catch(e){}},600)}if(WATCH){S.phase='lotto';S.voice=false;S.sound=false}if(!['setup','meet','lotto','draft','done'].includes(S.phase))S.phase='setup';S.trades=S.trades||{};S.tab=S.tab||'league';render();brandUp();pickDevVoice();
+  if(WATCH){st=null;document.body.classList.add('watch')}wasFresh=!st;S=st||fresh();fillLogos();rookieDefaults();if(SETTINGS&&!WATCH){S.phase='setup';S.tab='league';setTimeout(()=>{try{$('#panel').scrollIntoView()}catch(e){}},600)}if(WATCH){S.phase='lotto';S.voice=false;S.sound=false}if(!['setup','meet','lotto','draft','done'].includes(S.phase))S.phase='setup';S.trades=S.trades||{};S.tab=S.tab||'league';render();brandUp();pickDevVoice();
   try{window.claude?.hot?.snapshot(()=>S)}catch(e){}
   try{window.claude?.use?.('tts').then(t=>{tts=t;try{t&&t.onLine&&t.onLine(e=>{lineCb&&lineCb(e)})}catch(e){}if(S.phase==='setup'&&!busy)rSetup()},()=>{})}catch(e){}
   fbInit();

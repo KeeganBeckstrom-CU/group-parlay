@@ -60,9 +60,9 @@ footer{margin-top:28px;color:var(--muted);font-size:13px}
     </a>
     <a class="door" href="room/" style="--tc:#4cc38a">
       <span class="k">Dynasty league · the draft <span class="live" id="st-room" hidden></span></span>
-      <h2>Draft Room</h2>
-      <p>Everyone drafts from their own phone. Sign in, wait for your turn, make your pick.</p>
-      <span class="go">Enter the room →</span>
+      <h2>Rookie Draft</h2>
+      <p>Four rounds of incoming rookies. Everyone picks from their own phone when their team is up.</p>
+      <span class="go">Enter the draft →</span>
     </a>
     <a class="door" href="parlay/" style="--tc:#d50a0a">
       <span class="k">Every NFL week</span>
@@ -90,7 +90,7 @@ footer{margin-top:28px;color:var(--muted);font-size:13px}
 </script>
 <script>
 // Self-update, same as the parlay app: reload into a new APP_VERSION so nobody has to close the app.
-const APP_VERSION="2026-12-20-chat";
+const APP_VERSION="2026-12-20-rookie";
 let lastVerCheck=0;
 async function checkVersion(){if(Date.now()-lastVerCheck<60e3)return;lastVerCheck=Date.now();
   try{const txt=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"");const m=txt.match(/APP_VERSION="([^"]+)"/);
