@@ -45,3 +45,10 @@ On GitHub, go to **Actions → Update games and publish site → Run workflow**.
 - **App updates:** open copies of the site check for a new version every couple of minutes and whenever they come back to the screen, then reload themselves. When you change `index.html`, bump `APP_VERSION` near the top of the script so they pick it up.
 - **Changing the crew:** the names are listed in `index.html` (`ROSTER`) and `firestore.rules` (`roster()`); both need updating.
 - ESPN's scoreboard isn't an official public API. If it ever changes, the job will log an error under **Actions**, and the site keeps working with the last saved results.
+
+## Site layout (Dec 2026)
+
+- `index.html` is the home screen ("Pick a room"): Join Lottery, Draft Room, Group Parlay.
+- `parlay/index.html` is the Group Parlay app. It uses `<base href="../">`, so its data files stay at the repo root.
+- `draft/` is the lottery show (`draft/?watch` is the phone view) and `room/` is the phone draft room.
+- Change `APP_VERSION` in `index.html` and `parlay/index.html` with every change, so open apps reload themselves.
