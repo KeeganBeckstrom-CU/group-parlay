@@ -12,6 +12,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="../firebase-config.js"></script>
+<script src="./logos.js"></script>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/jsm/"}}</script>
 <style>
 /* Plan: one dark arena world. A live 3D stage is the hero and stays on top; broadcast graphics sit over it; one working panel under it per phase. Gold is the only accent. */
@@ -256,6 +257,8 @@ const PERSONA={C:'Company Player',K:'Franchise Cornerstone',M:'Loose Cannon',S:'
 
 /* ---------- state ---------- */
 let S;
+// give each team its Sleeper logo (matched by manager name) unless one was uploaded
+function fillLogos(){const L=window.TEAM_LOGOS||{};for(const t of S.teams)if(!t.logo){const u=L[String(t.mgr||'').trim().toLowerCase()];if(u)t.logo=u}}
 function fresh(){
   const names=[['Team wschieber','wschieber'],['Joe Mixons Day Care','UrnUrn'],['MarlBurrow Reds','Ryanlip'],['אין יותר התעסקות','cakejassel'],['Amon Ra the Sun God 👑','Keeganbeckstrom'],['Its Gonna Be Maye','Randall123'],['In Fagnano We Trust','ashtonstants'],['To Infinity and Bijan','zmassat'],['Ja’Marr Chase Bank💰','bradybeckstrom'],['Stop Step-Burrow!!','CoopDaddy96']];
   return {v:1,league:'Dynasty PPR',year:'2027',commish:'the Commissioner',sample:false,
@@ -378,7 +381,7 @@ let watchMsg='Waiting for the commissioner to share the lottery.';
 function watchNote(m){watchMsg=m;if(S&&!busy)render()}
 // watch mode: rebuild the show from what the commissioner shared, then play any reveal that just started
 function applyRemote(){const D=pendingD;if(!D){watchNote('Waiting for the commissioner to share the lottery.');return}
-  S.league=D.league;S.year=D.year;S.logo=D.logo||'';S.rounds=D.rounds||3;S.teams=D.teams.map(t=>({...t}));S.lottoN=D.n||(D.lotto&&D.lotto.n)||S.teams.length;S.odds='custom';S.custom=D.balls||{};S.bonus=false;
+  S.league=D.league;S.year=D.year;S.logo=D.logo||'';S.rounds=D.rounds||3;S.teams=D.teams.map(t=>({...t}));fillLogos();S.lottoN=D.n||(D.lotto&&D.lotto.n)||S.teams.length;S.odds='custom';S.custom=D.balls||{};S.bonus=false;
   S.reveal=D.reveal||'card';S.reps=D.reps!==false;S.suspense=D.suspense||0;S.firsts=D.firsts||{};S.phase='lotto';
   const n=N(),ids=S.teams.slice(0,n).map(t=>t.id);
   if(D.lotto){const shown=D.lotto.shown||{},order=Array(n).fill(null);for(const p in shown)if(+p>=1&&+p<=n)order[p-1]=shown[p];if(D.now&&D.now.k>=1&&D.now.k<=n&&!order[D.now.k-1]&&!order.includes(D.now.id))order[D.now.k-1]=D.now.id;const rest=ids.filter(id=>!order.includes(id));for(let i=0;i<n;i++)if(!order[i])order[i]=rest.shift();S.lotto={order,revealed:D.lotto.revealed}}else S.lotto=null;
@@ -489,13 +492,13 @@ function rSetup(){
     if(b.id==='voicetest'){const v=T();if(!v){$('#voicenote').textContent='No voice is available in this view. Picks will show as text.';return}$('#voicenote').textContent='';v.speak(`With the first pick in the ${S.year} ${S.league} draft, ${S.teams[0].name} select`,vopts()).catch(()=>{$('#voicenote').textContent='The voice could not play just now.'});return}
     if(b.id==='simgo'){$('#simbox').innerHTML=simulate();return}
     if(b.id==='rmlogo'){S.logo='';save();brandUp();return rSetup()}
-    if(b.id==='reset'){if(b.dataset.sure){S=fresh();save();brandUp();render()}else{b.dataset.sure=1;b.textContent='Click again to erase everything'}return}
+    if(b.id==='reset'){if(b.dataset.sure){S=fresh();fillLogos();save();brandUp();render()}else{b.dataset.sure=1;b.textContent='Click again to erase everything'}return}
     if(b.id==='tomeet'){if(!L)S.meet={i:0,q:0};return go('meet')}if(b.id==='tolotto')return go('lotto');
     if(L)return;
     if(b.dataset.up)sw(+b.dataset.up,+b.dataset.up-1);else if(b.dataset.dn)sw(+b.dataset.dn,+b.dataset.dn+1);else if(b.dataset.rm)S.teams.splice(+b.dataset.rm,1);
     else if(b.id==='add'){const i=S.nid++;S.teams.push({id:'t'+i,name:'New Team',mgr:'',color:COLORS[i%COLORS.length]})}
     else if(b.id==='pastego'){const rows=$('#paste').value.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>l.split(/[,\t]/).map(x=>x.trim()));if(rows.length<2){$('#pastenote').textContent='Paste at least two teams, one per line.';return}
-      S.teams=rows.slice(0,24).map(([name,mgr],k)=>{const i=S.nid++;return{id:'t'+i,name:(name||'Team '+(k+1)).slice(0,40),mgr:(mgr||'').slice(0,30),color:COLORS[k%COLORS.length]}});S.lottoN=Math.min(S.lottoN,S.teams.length);S.custom={};S.ans={}}
+      S.teams=rows.slice(0,24).map(([name,mgr],k)=>{const i=S.nid++;return{id:'t'+i,name:(name||'Team '+(k+1)).slice(0,40),mgr:(mgr||'').slice(0,30),color:COLORS[k%COLORS.length]}});S.lottoN=Math.min(S.lottoN,S.teams.length);S.custom={};S.ans={};fillLogos()}
     else return;
     S.sample=false;save();rSetup();idle()};
 }
@@ -652,7 +655,7 @@ function rDone(){
 /* ---------- boot ---------- */
 function start(d){
   let st=d&&d.v===1?d:null;if(!st){try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.v===1)st=j}catch(e){}}if(st&&st.sample)st=null;
-  if(WATCH){st=null;document.body.classList.add('watch')}S=st||fresh();if(WATCH){S.phase='lotto';S.voice=false;S.sound=false}if(!['setup','meet','lotto','draft','done'].includes(S.phase))S.phase='setup';S.trades=S.trades||{};S.tab=S.tab||'league';render();brandUp();pickDevVoice();
+  if(WATCH){st=null;document.body.classList.add('watch')}S=st||fresh();fillLogos();if(WATCH){S.phase='lotto';S.voice=false;S.sound=false}if(!['setup','meet','lotto','draft','done'].includes(S.phase))S.phase='setup';S.trades=S.trades||{};S.tab=S.tab||'league';render();brandUp();pickDevVoice();
   try{window.claude?.hot?.snapshot(()=>S)}catch(e){}
   try{window.claude?.use?.('tts').then(t=>{tts=t;try{t&&t.onLine&&t.onLine(e=>{lineCb&&lineCb(e)})}catch(e){}if(S.phase==='setup'&&!busy)rSetup()},()=>{})}catch(e){}
   fbInit();
