@@ -1816,7 +1816,12 @@
      "away": "NYJ",
      "home": "ARI",
      "kickoff": "2026-12-20T21:05:00.000Z",
-     "status": "scheduled",
+     "status": "final",
+     "score": {
+      "away": 35,
+      "home": 14
+     },
+     "winner": "away",
      "spread": 4.5,
      "ml": {
       "away": -217,
@@ -2071,6 +2076,6 @@
    ]
   }
  ],
- "updated": "2026-12-20T22:51:24.943Z",
+ "updated": "2026-12-21T00:17:44.821Z",
  "scheduleChecked": "2026-12-20T10:35:20.283Z"
 }
