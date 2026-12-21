@@ -226,6 +226,10 @@ details.scout[open] summary::after{transform:rotate(225deg) translateY(-2px)}
 .views::-webkit-scrollbar{display:none}
 .views button{font-family:var(--display);font-weight:400;font-size:15px;letter-spacing:.02em;background:none;border:0;color:var(--muted);padding:12px 14px 12px;border-bottom:4px solid transparent;margin-bottom:-2px;white-space:nowrap;display:flex;align-items:center;gap:8px}
 .views button:hover{color:var(--white)}
+.views a.out{font-family:var(--display);font-size:15px;letter-spacing:.02em;color:var(--gold);padding:12px 14px;border-bottom:4px solid transparent;margin-bottom:-2px;white-space:nowrap;text-decoration:none}
+.views a.out:first-of-type{margin-left:auto}
+.views a.out:hover{color:var(--white)}
+@media (max-width:560px){.views{flex-wrap:wrap;overflow:visible}.views a.out{padding:8px 14px 10px}.views a.out:first-of-type{margin-left:0}}
 .views button[aria-selected="true"]{color:var(--white);border-bottom-color:var(--red)}
 .views .badge{font-family:var(--num);font-size:16px;line-height:1;padding:3px 7px 1px;border-radius:999px;background:var(--red);color:#fff}
 .views .badge.lock{background:var(--gold);color:var(--navy-deep)}
@@ -336,6 +340,8 @@ table.lb{border-collapse:collapse;width:100%;min-width:520px;font-variant-numeri
     <button type="button" role="tab" id="tab-vote" data-view="vote">Vote</button>
     <button type="button" role="tab" id="tab-leaderboard" data-view="leaderboard">Leaderboard</button>
     <button type="button" role="tab" id="tab-slip" data-view="slip">Parlay Slip</button>
+    <a class="out" href="draft/?watch">Draft Lottery</a>
+    <a class="out" href="room/">Draft Room</a>
   </nav>
   <div class="weeks" id="weeks" role="group" aria-label="Week"></div>
   <div class="notice" id="notice" hidden></div>
