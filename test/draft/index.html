@@ -195,6 +195,17 @@ td.r,th.r{text-align:right}
 .tag{display:inline-block;border:1px solid var(--line);border-radius:3px;padding:1px 7px;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
 .tag.g{border-color:var(--gold);color:var(--gold)}
 .up{color:var(--good)}.dn{color:var(--live)}
+/* lottery room: who is watching, and a chat. Each person shows as their team logo. */
+.chat{max-width:1180px;margin:18px auto 0}
+.chead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.chead h3{margin:0}.chead #cclear{margin-left:auto}
+.who{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.who li{display:flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;border:1px solid var(--line);border-radius:999px;font-size:13px;font-weight:600}
+.who li.off{opacity:.38}.who li.on{border-color:var(--good)}.who li.on::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--good)}
+.av{width:28px;height:28px;border-radius:50%;display:inline-grid;place-items:center;flex:none;font-family:var(--display);font-weight:900;font-size:14px;color:#fff;background:#33415f}
+.msgs{list-style:none;margin:12px 0 0;padding:10px;display:grid;gap:8px;max-height:260px;overflow:auto;background:#0b1220;border:1px solid var(--line);border-radius:6px;min-height:64px}
+.msgs li{display:flex;gap:8px;align-items:flex-start;font-size:15px;line-height:1.35}.msgs li b{color:var(--gold);margin-right:6px}.msgs li.mine b{color:var(--good)}
+.msgs li.empty{color:var(--muted);font-size:13px}
+.csend{display:flex;gap:8px;margin-top:10px}.csend input{flex:1;min-width:0}
 tr.me td{background:rgba(240,180,41,.14)}tr.me td:first-child{box-shadow:inset 4px 0 0 var(--gold)}
 .you{margin:0 0 12px;padding:10px 12px;border:1px solid var(--gold);border-radius:6px;background:rgba(240,180,41,.1);font-weight:600}.you b{color:var(--gold)}
 .q{font-family:var(--display);font-weight:800;font-size:clamp(24px,3.4vw,34px);text-transform:none;line-height:1.08;margin:6px 0 14px;text-wrap:balance}
@@ -219,6 +230,13 @@ tr.me td{background:rgba(240,180,41,.14)}tr.me td:first-child{box-shadow:inset 4
 </style>
 <div class="pbar" id="pbar"></div>
 <main class="panel" id="panel" aria-live="polite"></main>
+<section class="chat card" id="chat" hidden aria-label="Lottery chat">
+  <div class="chead"><h3>Lottery room</h3><span class="note" id="ccount"></span><button class="btn ghost sm" id="cclear" type="button" hidden>Clear chat</button></div>
+  <ul class="who" id="cwho" aria-label="Who is here"></ul>
+  <ol class="msgs" id="cmsgs" aria-live="polite"></ol>
+  <form class="csend" id="cform" autocomplete="off"><input type="text" id="ctext" maxlength="140" placeholder="Say something" aria-label="Message"><button class="btn sm" type="submit">Send</button></form>
+  <p class="note" id="cnote" style="margin:8px 0 0" hidden></p>
+</section>
 </div>
 
 <script type="module">
@@ -366,7 +384,7 @@ function idle(){
 
 /* ---------- panels ---------- */
 function go(p){if(busy)return;S.phase=p;save();render()}
-function render(){try{sndUp()}catch(e){}
+function render(){try{sndUp()}catch(e){}try{chatDraw()}catch(e){console.warn(e)}
   {const sm=simple();document.body.classList.toggle('simple',sm);const a=$('#steps [data-go=setup]'),b=$('#steps [data-go=lotto]');a.textContent=sm?'Settings':'1 Setup';b.textContent=sm?'Lottery':'3 Lottery'}
   document.querySelectorAll('#steps button').forEach(b=>{const p=b.dataset.go;b.toggleAttribute('aria-current',false);if(p===S.phase)b.setAttribute('aria-current','step');
     b.disabled=(p==='draft'&&!(S.lotto&&S.lotto.revealed>=N()))||(p==='done'&&S.picks.length<total())});
@@ -402,6 +420,32 @@ function pullSetup(D){S.league=D.league||S.league;S.year=D.year||S.year;if(D.log
   S.reveal=D.reveal||'card';S.reps=D.reps!==false;S.suspense=D.suspense||0;S.firsts=D.firsts||{};S.share=true;S.picks=[];S.trades={};S.nowPick=null;
   const n=N(),sh=shownMap(D.lotto,n),full=D.lotto&&D.lotto.revealed>=n&&Array.from({length:n},(_,i)=>sh[i+1]).every(Boolean);
   S.lotto=full?{order:Array.from({length:n},(_,i)=>sh[i+1]),revealed:n}:null;if(full)baseOrder().forEach((id,i)=>{const ow=S.firsts[id];if(ow&&ow!==id&&team(ow))S.trades[i]=ow})}
+/* ---------- lottery room: presence and chat ----------
+   Each signed-in person writes only their own doc, draftPicks/{their id}: `at` is a heartbeat, `pos` holds their recent messages.
+   Everyone reads the collection, so the room needs no server. */
+const CHAT={docs:{},mine:[],sub:false,hb:null,last:''};
+const chatOn=()=>!!fb&&S&&S.phase==='lotto';
+const whoTeam=pid=>S.teams.find(t=>t.pid===pid)||null;
+const avatar=pid=>{const t=whoTeam(pid);return t?badge(t,28):`<span class="av">${esc((ROSTER.find(r=>r[0]===pid)||[,'?'])[1][0])}</span>`};
+const nameOf=pid=>(ROSTER.find(r=>r[0]===pid)||[,pid])[1];
+function chatWrite(){if(!fb||!me||!ROSTER.some(r=>r[0]===me))return Promise.resolve();const m=CHAT.mine.slice(-12);
+  return fb.doc('draftPicks/'+me).set({k:m.length,player:(m.length?m[m.length-1].t:'').slice(0,60),pos:m,at:Date.now()}).catch(e=>{const n=$('#cnote');n.hidden=false;n.textContent=e&&e.code==='permission-denied'?'This phone is not signed in on Group Parlay, so it cannot chat.':'That did not send. Check your connection.'})}
+function chatStart(){if(CHAT.sub||!fb)return;CHAT.sub=true;
+  fb.collection('draftPicks').onSnapshot(q=>{const d={};q.forEach(x=>{d[x.id]=x.data()});CHAT.docs=d;if(me){if(d[me]){if(!CHAT.seen&&Array.isArray(d[me].pos)&&!CHAT.mine.length)CHAT.mine=d[me].pos.filter(m=>m&&typeof m.t==='string');CHAT.seen=true}else if(CHAT.seen){CHAT.seen=false;CHAT.mine=[];if(chatOn()&&!document.hidden)chatWrite()}}chatDraw()},()=>{});
+  const beat=()=>{if(chatOn()&&!document.hidden)chatWrite()};beat();CHAT.hb=setInterval(beat,30000);setInterval(chatDraw,15000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)beat()});
+  $('#cform').onsubmit=e=>{e.preventDefault();const i=$('#ctext'),t=i.value.trim().slice(0,140);if(!t||!me)return;CHAT.mine.push({t,at:Date.now()});i.value='';chatWrite()};
+  $('#cclear').onclick=async e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to clear';return}delete b.dataset.sure;b.textContent='Clear chat';CHAT.mine=[];
+    try{await Promise.all(Object.keys(CHAT.docs).map(id=>fb.doc('draftPicks/'+id).delete()));chatWrite()}catch(x){}}}
+function chatDraw(){const box=$('#chat');if(!box)return;const on=chatOn();box.hidden=!on;if(!on)return;chatStart();
+  const now=Date.now(),here=id=>CHAT.docs[id]&&now-(+CHAT.docs[id].at||0)<75000,ids=ROSTER.map(r=>r[0]),online=ids.filter(here);
+  $('#ccount').textContent=online.length?`${online.length} here now`:'Nobody is here yet';
+  $('#cwho').innerHTML=ids.slice().sort((a,b)=>here(b)-here(a)).map(id=>`<li class="${here(id)?'on':'off'}" title="${here(id)?'Here now':'Not here'}">${avatar(id)}<span>${esc(nameOf(id))}${id===me?' (you)':''}</span></li>`).join('');
+  const all=[];for(const id of ids){const d=CHAT.docs[id];if(d&&Array.isArray(d.pos))for(const m of d.pos)if(m&&typeof m.t==='string'&&now-(+m.at||0)<12*36e5)all.push({id,t:m.t.slice(0,140),at:+m.at||0})}
+  all.sort((a,b)=>a.at-b.at);const sig=all.map(m=>m.id+m.at).join('|')+'/'+S.teams.map(t=>t.pid).join(',');
+  if(sig!==CHAT.last){CHAT.last=sig;const el=$('#cmsgs'),stick=el.scrollHeight-el.scrollTop-el.clientHeight<60;
+    el.innerHTML=all.length?all.slice(-60).map(m=>`<li class="${m.id===me?'mine':''}">${avatar(m.id)}<span><b>${esc(nameOf(m.id))}</b>${esc(m.t)}</span></li>`).join(''):'<li class="empty">No messages yet. Say hi.</li>';if(stick)el.scrollTop=el.scrollHeight}
+  const can=!!me&&ids.includes(me);$('#cform').hidden=!can;$('#cclear').hidden=me!=='keegan';if(!can){const n=$('#cnote');n.hidden=false;n.innerHTML='To chat and show up here, sign in on <a href="../parlay/" style="color:var(--gold)">Group Parlay</a> on this phone, then come back.'}}
 let watchMsg='Waiting for the commissioner to share the lottery.';
 function watchNote(m){watchMsg=m;if(S&&!busy)render()}
 // watch mode: rebuild the show from what the commissioner shared, then play any reveal that just started
