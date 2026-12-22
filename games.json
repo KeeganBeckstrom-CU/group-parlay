@@ -1884,12 +1884,17 @@
      "away": "NE",
      "home": "KC",
      "kickoff": "2026-12-22T01:15:00.000Z",
+     "status": "final",
+     "score": {
+      "away": 23,
+      "home": 20
+     },
+     "winner": "away",
      "spread": -10.5,
      "ml": {
       "away": 444,
       "home": -596
-     },
-     "status": "scheduled"
+     }
     }
    ]
   },
@@ -2091,6 +2096,6 @@
    ]
   }
  ],
- "updated": "2026-12-21T17:38:36.584Z",
+ "updated": "2026-12-22T04:25:15.975Z",
  "scheduleChecked": "2026-12-21T17:38:36.584Z"
 }
