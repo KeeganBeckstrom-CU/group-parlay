@@ -2144,7 +2144,12 @@
      "away": "JAX",
      "home": "DAL",
      "kickoff": "2026-12-28T01:20:00.000Z",
-     "status": "scheduled",
+     "status": "final",
+     "score": {
+      "away": 30,
+      "home": 24
+     },
+     "winner": "away",
      "spread": 3,
      "ml": {
       "away": -179,
@@ -2173,10 +2178,10 @@
      "away": "BAL",
      "home": "CIN",
      "kickoff": "2027-01-01T01:15:00.000Z",
-     "spread": -7,
+     "spread": -8.5,
      "ml": {
-      "away": 271,
-      "home": -337
+      "away": 353,
+      "home": -455
      },
      "status": "scheduled"
     },
@@ -2185,10 +2190,10 @@
      "away": "WAS",
      "home": "JAX",
      "kickoff": "2027-01-02T21:30:00.000Z",
-     "spread": -7.5,
+     "spread": -7,
      "ml": {
-      "away": 311,
-      "home": -393
+      "away": 278,
+      "home": -345
      },
      "status": "scheduled"
     },
@@ -2199,8 +2204,8 @@
      "kickoff": "2027-01-03T01:00:00.000Z",
      "spread": 7.5,
      "ml": {
-      "away": -439,
-      "home": 343
+      "away": -389,
+      "home": 309
      },
      "status": "scheduled"
     },
@@ -2209,9 +2214,9 @@
      "away": "BUF",
      "home": "MIA",
      "kickoff": "2027-01-03T18:00:00.000Z",
-     "spread": 15.5,
+     "spread": 14.5,
      "ml": {
-      "away": -1560,
+      "away": -1600,
       "home": 900
      },
      "status": "scheduled"
@@ -2221,10 +2226,10 @@
      "away": "IND",
      "home": "CLE",
      "kickoff": "2027-01-03T18:00:00.000Z",
-     "spread": -6.5,
+     "spread": -4.5,
      "ml": {
-      "away": 238,
-      "home": -292
+      "away": 183,
+      "home": -220
      },
      "status": "scheduled"
     },
@@ -2235,8 +2240,8 @@
      "kickoff": "2027-01-03T18:00:00.000Z",
      "spread": 3.5,
      "ml": {
-      "away": -189,
-      "home": 159
+      "away": -186,
+      "home": 156
      },
      "status": "scheduled"
     },
@@ -2245,10 +2250,10 @@
      "away": "MIN",
      "home": "NYJ",
      "kickoff": "2027-01-03T18:00:00.000Z",
-     "spread": 3,
+     "spread": 3.5,
      "ml": {
-      "away": -168,
-      "home": 142
+      "away": -188,
+      "home": 158
      },
      "status": "scheduled"
     },
@@ -2257,10 +2262,10 @@
      "away": "NO",
      "home": "ATL",
      "kickoff": "2027-01-03T18:00:00.000Z",
-     "spread": -1.5,
+     "spread": 3,
      "ml": {
-      "away": -101,
-      "home": -117
+      "away": -160,
+      "home": 135
      },
      "status": "scheduled"
     },
@@ -2271,8 +2276,8 @@
      "kickoff": "2027-01-03T18:00:00.000Z",
      "spread": -2.5,
      "ml": {
-      "away": 121,
-      "home": -143
+      "away": 117,
+      "home": -138
      },
      "status": "scheduled"
     },
@@ -2281,10 +2286,10 @@
      "away": "PIT",
      "home": "TEN",
      "kickoff": "2027-01-03T18:00:00.000Z",
-     "spread": 2.5,
+     "spread": 1.5,
      "ml": {
-      "away": -138,
-      "home": 116
+      "away": -127,
+      "home": 107
      },
      "status": "scheduled"
     },
@@ -2295,8 +2300,8 @@
      "kickoff": "2027-01-03T18:00:00.000Z",
      "spread": 3.5,
      "ml": {
-      "away": -197,
-      "home": 165
+      "away": -183,
+      "home": 154
      },
      "status": "scheduled"
     },
@@ -2305,10 +2310,10 @@
      "away": "LV",
      "home": "ARI",
      "kickoff": "2027-01-03T21:05:00.000Z",
-     "spread": 3,
+     "spread": 6,
      "ml": {
-      "away": -165,
-      "home": 139
+      "away": -283,
+      "home": 231
      },
      "status": "scheduled"
     },
@@ -2317,10 +2322,10 @@
      "away": "DET",
      "home": "CHI",
      "kickoff": "2027-01-03T21:25:00.000Z",
-     "spread": -3.5,
+     "spread": -4.5,
      "ml": {
-      "away": 152,
-      "home": -181
+      "away": 161,
+      "home": -192
      },
      "status": "scheduled"
     },
@@ -2329,10 +2334,10 @@
      "away": "PHI",
      "home": "SF",
      "kickoff": "2027-01-03T21:25:00.000Z",
-     "spread": -16.5,
+     "spread": -17.5,
      "ml": {
-      "away": 900,
-      "home": -1560
+      "away": 1020,
+      "home": -1980
      },
      "status": "scheduled"
     },
@@ -2343,8 +2348,8 @@
      "kickoff": "2027-01-04T01:20:00.000Z",
      "spread": 3,
      "ml": {
-      "away": -163,
-      "home": 137
+      "away": -153,
+      "home": 130
      },
      "status": "scheduled"
     },
@@ -2353,16 +2358,16 @@
      "away": "HOU",
      "home": "GB",
      "kickoff": "2027-01-05T01:15:00.000Z",
-     "spread": -4.5,
+     "spread": -3.5,
      "ml": {
-      "away": 182,
-      "home": -218
+      "away": 154,
+      "home": -183
      },
      "status": "scheduled"
     }
    ]
   }
  ],
- "updated": "2026-12-28T03:12:15.868Z",
- "scheduleChecked": "2026-12-27T15:21:24.060Z"
+ "updated": "2026-12-28T11:37:58.726Z",
+ "scheduleChecked": "2026-12-28T11:37:58.726Z"
 }
