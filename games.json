@@ -2110,7 +2110,12 @@
      "away": "TEN",
      "home": "LV",
      "kickoff": "2026-12-27T21:05:00.000Z",
-     "status": "scheduled",
+     "status": "final",
+     "score": {
+      "away": 10,
+      "home": 16
+     },
+     "winner": "home",
      "spread": -3,
      "ml": {
       "away": 131,
@@ -2122,7 +2127,12 @@
      "away": "SF",
      "home": "KC",
      "kickoff": "2026-12-27T21:25:00.000Z",
-     "status": "scheduled",
+     "status": "final",
+     "score": {
+      "away": 9,
+      "home": 20
+     },
+     "winner": "home",
      "spread": 2.5,
      "ml": {
       "away": -149,
@@ -2134,12 +2144,12 @@
      "away": "JAX",
      "home": "DAL",
      "kickoff": "2026-12-28T01:20:00.000Z",
+     "status": "scheduled",
      "spread": 3,
      "ml": {
       "away": -179,
       "home": 150
-     },
-     "status": "scheduled"
+     }
     },
     {
      "id": "w16-nyg-det",
@@ -2353,6 +2363,6 @@
    ]
   }
  ],
- "updated": "2026-12-27T23:30:06.447Z",
+ "updated": "2026-12-28T03:12:15.868Z",
  "scheduleChecked": "2026-12-27T15:21:24.060Z"
 }
