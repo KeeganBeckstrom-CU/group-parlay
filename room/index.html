@@ -23,7 +23,7 @@ html,body{margin:0;background:var(--ink);color:var(--text);font-family:var(--bod
 h1,h2,h3{font-family:var(--display);text-transform:uppercase;letter-spacing:.02em;margin:0;line-height:1}
 button,input,select{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-.wrap{max-width:760px;margin:0 auto;padding:12px 12px 92px;display:grid;gap:12px}
+.wrap{max-width:760px;margin:0 auto;padding:12px 12px 92px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 header{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap}
 header h1{font-size:30px;font-weight:900}header h1 span{color:var(--gold)}
 .who{font-size:13px;color:var(--muted)}.who a,.note a{color:var(--gold)}
@@ -34,7 +34,7 @@ header h1{font-size:30px;font-weight:900}header h1 span{color:var(--gold)}
 .clock>div:not(.pk):not(.t){flex:1;min-width:150px}
 .clock.mine{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
 .clock .pk{font-family:var(--display);font-weight:900;font-size:40px;color:var(--gold);line-height:.9;font-variant-numeric:tabular-nums}
-.clock .tm{font-family:var(--display);font-weight:900;font-size:23px;text-transform:uppercase;line-height:1;overflow-wrap:break-word}
+.clock .tm{font-family:var(--display);font-weight:900;font-size:23px;text-transform:uppercase;line-height:1;overflow-wrap:anywhere}
 .clock .t{margin-left:auto;font-family:var(--display);font-weight:900;font-size:30px;font-variant-numeric:tabular-nums}.clock .t.low{color:var(--live)}
 .up{font-family:var(--display);font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:#1a1300;background:var(--gold);display:inline-block;padding:1px 8px;margin-top:4px}
 .bdg{display:inline-block;vertical-align:middle;flex:none}.bdg.lg{border-radius:50%;border:2px solid;background:#0b1220 center/cover no-repeat}
@@ -67,7 +67,7 @@ nav.tabs button[aria-selected=true]{color:var(--gold);box-shadow:inset 0 3px 0 v
 label.f{display:grid;gap:4px;font-size:13px;color:var(--muted);font-weight:600}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
-<script>const APP_VERSION="2026-12-20-rookie";(function(){async function chk(){try{const t=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"");const m=t.match(/APP_VERSION="([^"]+)"/);if(m&&m[1]!==APP_VERSION){const u=new URL(location.href);if(u.searchParams.get("v")!==m[1]){u.searchParams.set("v",m[1]);location.replace(u)}}}catch(e){}}chk();document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
+<script>const APP_VERSION="2027-01-02-keeppicks";(function(){async function chk(){try{const t=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"");const m=t.match(/APP_VERSION="([^"]+)"/);if(m&&m[1]!==APP_VERSION){const u=new URL(location.href);if(u.searchParams.get("v")!==m[1]){u.searchParams.set("v",m[1]);location.replace(u)}}}catch(e){}}chk();document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
 </head>
 <body>
 <div class="wrap" id="app"><div class="card"><h3>Draft room</h3><p class="note">Connecting…</p></div></div>
@@ -90,13 +90,17 @@ const lab=s=>s.round+'.'+String(s.inRound).padStart(2,'0');
 function poolOf(d){const lines=(d.pool||'').split('\n').map(l=>l.trim()).filter(Boolean);return lines.length?lines.map(l=>{const [a,b,c]=l.split(/[,\t]/).map(x=>x.trim());return{n:a.slice(0,60),p:(b||'').toUpperCase().slice(0,4),s:(c||'').slice(0,30)}}):DEFAULT_POOL}
 const avail=d=>{const tk=new Set(d.picks.map(p=>p.n));return poolOf(d).filter(p=>!tk.has(p.n))};
 const turnPid=(d,k)=>k<total(d)?(d.teams.find(t=>t.id===slot(d,k).teamId)||{}).pid||'':'';
+// who is up for every pick, saved with the room so the rules can check that the turn moves to the right person
+const turnsOf=d=>Array.from({length:total(d)},(_,i)=>turnPid(d,i));
+// a separate copy of the draft after every pick; the rules never let a copy be changed
+const keepCopy=()=>ref().get().then(s=>s.exists&&db.collection('draftcopies').add({picks:s.data().picks,at:Date.now()})).catch(()=>{});
 const isCom=()=>me==='keegan';
 
 // make one pick. A transaction, so two phones can never take the same slot.
 async function makePick(pl){if(busy||!D)return;busy=true;msg='';draw();
   try{await db.runTransaction(async tx=>{const s=await tx.get(ref());if(!s.exists)throw new Error('The draft room is not set up.');const d=s.data(),k=d.picks.length;if(k>=total(d))throw new Error('The draft is over.');
       const st=slot(d,k),on=d.teams.find(t=>t.id===st.teamId);if(!(isCom()||(on&&on.pid&&on.pid===me)))throw new Error('It is not your pick.');if(d.picks.some(p=>p.n===pl.n))throw new Error(pl.n+' was just taken.');
-      tx.update(ref(),{picks:[...d.picks,{n:pl.n,p:pl.p||'',teamId:st.teamId,by:me,at:Date.now()}],turn:turnPid(d,k+1),clockAt:Date.now()})});sel=null;q=''}
+      tx.update(ref(),{picks:[...d.picks,{n:pl.n,p:pl.p||'',teamId:st.teamId,by:me,at:Date.now()}],turn:turnPid(d,k+1),clockAt:Date.now()})});sel=null;q='';keepCopy()}
   catch(e){msg=e&&e.code==='permission-denied'?'That pick was not allowed. Make sure you are signed in and it is your turn.':(e.message||'The pick did not save. Try again.')}
   busy=false;draw()}
 async function comUpdate(fn){if(!isCom()||busy)return;busy=true;try{await db.runTransaction(async tx=>{const s=await tx.get(ref());const d=s.data();const u=fn(d);if(u)tx.update(ref(),u)})}catch(e){msg=e.message||'That did not save.'}busy=false;draw()}
@@ -115,7 +119,7 @@ function draw(){const app=$('#app'),tabs=$('#tabs');
   const k=D.picks.length,tot=total(D),over=k>=tot,st=over?null:slot(D,k),on=st?T(st.teamId):null,mine=D.teams.filter(t=>t.pid&&t.pid===me),myTurn=!!(on&&on.pid&&on.pid===me),can=!over&&(myTurn||isCom());
   let h=head;
   h+=over?`<div class="card"><h3>Rookie draft complete</h3><p class="note">${tot} picks are in.</p></div>`
-    :`<div class="card clock ${myTurn?'mine':''}" style="--tc:${esc(on.color)}"><div class="pk">${lab(st)}</div>${badge(on,40)}<div style="min-width:0"><div class="note">On the clock · pick ${k+1} of ${tot}</div><div class="tm">${esc(on.name)}</div><div class="note">${esc(nameOf(on.pid)||on.mgr||'')}${st.from?' · via '+esc(T(st.from).name):''}</div>${myTurn?'<span class="up">You are up</span>':''}</div><div class="t" id="timer"></div></div>`;
+    :`<div class="card clock ${myTurn?'mine':''}" style="--tc:${esc(on.color)}"><div class="pk">${lab(st)}</div>${badge(on,40)}<div><div class="note">On the clock · pick ${k+1} of ${tot}</div><div class="tm">${esc(on.name)}</div><div class="note">${esc(nameOf(on.pid)||on.mgr||'')}${st.from?' · via '+esc(T(st.from).name):''}</div>${myTurn?'<span class="up">You are up</span>':''}</div><div class="t" id="timer"></div></div>`;
   if(k){const lp=D.picks[k-1],ls=slot(D,k-1);h+=`<p class="last">Last pick: <b>${lab(ls)}</b> ${esc(T(lp.teamId).name)} took <b>${esc(lp.n)}</b> ${esc(lp.p)}</p>`}
   if(msg)h+=`<div class="card" style="border-color:var(--live)"><p class="note" style="color:var(--text)">${esc(msg)}</p></div>`;
   if(tab==='players'){const av=avail(D),have=new Set(poolOf(D).map(p=>p.p).filter(Boolean)),poss=['ALL',...['QB','RB','WR','TE'].filter(x=>have.has(x)),...[...have].filter(x=>!['QB','RB','WR','TE'].includes(x))],list=av.filter(p=>(filt==='ALL'||p.p===filt)&&p.n.toLowerCase().includes(q.toLowerCase())).slice(0,150);if(sel&&!av.some(p=>p.n===sel.n))sel=null;
@@ -141,13 +145,13 @@ document.addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;dra
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.tab){tab=b.dataset.tab;msg='';draw()}else if(b.dataset.f){filt=b.dataset.f;draw()}else if(b.dataset.p!=null){sel=avail(D).find(p=>p.n===b.dataset.p)||null;draw()}
   else if(b.id==='pick'&&sel)makePick(sel);
-  else if(b.id==='open'){const f=fromDraftNight();if(!f)return;const d=f.doc;d.turn=turnPid(d,0);busy=true;try{await ref().set(d)}catch(x){msg=x.code==='permission-denied'?'Only the commissioner can open the room.':'The room did not open. Try again.'}busy=false;draw()}
+  else if(b.id==='open'){const f=fromDraftNight();if(!f)return;const d=f.doc;d.turn=turnPid(d,0);d.turns=turnsOf(d);busy=true;try{await ref().set(d)}catch(x){msg=x.code==='permission-denied'?'Only the commissioner can open the room.':'The room did not open. Try again.'}busy=false;draw()}
   else if(b.id==='undo'){if(b.dataset.sure)comUpdate(d=>{const p=d.picks.slice(0,-1);return{picks:p,turn:turnPid({...d,picks:p},p.length),clockAt:Date.now()}});else{b.dataset.sure=1;b.textContent='Tap again to undo '+D.picks[D.picks.length-1].n}}
   else if(b.id==='reset'){if(b.dataset.sure){busy=true;try{await ref().delete()}catch(x){msg='The room did not reset.'}busy=false;draw()}else{b.dataset.sure=1;b.textContent='Tap again: this erases every pick'}}
-  else if(b.id==='trgo'){const a=+$('#tra').value,c=+$('#trb').value;if(a===c||slot(D,a).teamId===slot(D,c).teamId){msg='Choose two picks owned by different teams.';return draw()}comUpdate(d=>{const tr={...(d.trades||{})};const ta=slot(d,a).teamId,tc=slot(d,c).teamId;tr[a]=tc;tr[c]=ta;const nd={...d,trades:tr};return{trades:tr,turn:turnPid(nd,d.picks.length)}})}});
+  else if(b.id==='trgo'){const a=+$('#tra').value,c=+$('#trb').value;if(a===c||slot(D,a).teamId===slot(D,c).teamId){msg='Choose two picks owned by different teams.';return draw()}comUpdate(d=>{const tr={...(d.trades||{})};const ta=slot(d,a).teamId,tc=slot(d,c).teamId;tr[a]=tc;tr[c]=ta;const nd={...d,trades:tr};return{trades:tr,turn:turnPid(nd,d.picks.length),turns:turnsOf(nd)}})}});
 (async()=>{const cfg=window.FIREBASE_CONFIG;if(!window.firebase||!cfg||!cfg.apiKey)return draw();
   try{firebase.initializeApp(cfg);db=firebase.firestore();await firebase.auth().signInAnonymously();const l=await db.doc('links/'+firebase.auth().currentUser.uid).get();me=l.exists?l.data().pid:null}catch(e){console.warn(e)}
-  if(!db)return draw();ref().onSnapshot(s=>{D=s.exists?s.data():null;draw()},()=>{msg='Lost the connection. Reload to try again.';draw()})})();
+  if(!db)return draw();ref().onSnapshot(s=>{D=s.exists?s.data():null;if(D&&!D.turns&&isCom())comUpdate(d=>d.turns?null:{turns:turnsOf(d)});draw()},()=>{msg='Lost the connection. Reload to try again.';draw()})})();
 </script>
 </body>
 </html>

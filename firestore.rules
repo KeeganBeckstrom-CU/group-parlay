@@ -13,12 +13,29 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/links/$(request.auth.uid)).data.pid == pid;
     }
 
+    // Lock times, saved by Keegan's phone. A change to picks must name the one game it touches ("last"),
+    // touch nothing else, and arrive before that game locks, by the database's own clock.
+    // Until lock times have been saved for the first time, picks work as before.
+    function locksPath() { return /databases/$(database)/documents/settings/locks; }
+    function pickInTime() {
+      let was = resource.data.picks;
+      let now = request.resource.data.picks;
+      let wk = request.resource.data.last.wk;
+      let gid = request.resource.data.last.gid;
+      return now.diff(was).affectedKeys().hasOnly([wk])
+        && now.get(wk, {}).diff(was.get(wk, {})).affectedKeys().hasOnly([gid])
+        && request.time < get(locksPath()).data.games.get(gid, request.time + duration.value(1, 'm'));
+    }
+
     // Profiles and picks: everyone reads; only the signed-in person writes their own.
     match /votes/{pid} {
       allow read: if true;
       allow create, update: if pid in roster() && signedInAs(pid)
-        && request.resource.data.keys().hasOnly(['name', 'picks', 'updatedAt', 'joinedAt'])
-        && request.resource.data.name is string && request.resource.data.name.size() <= 24;
+        && request.resource.data.keys().hasOnly(['name', 'picks', 'updatedAt', 'joinedAt', 'last'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 24
+        && (!exists(locksPath())
+          || (resource == null ? request.resource.data.picks.size() == 0
+            : request.resource.data.picks == resource.data.picks || pickInTime()));
       allow delete: if false;
     }
 
@@ -84,12 +101,16 @@ service cloud.firestore {
       allow delete: if request.auth != null && request.auth.uid == uid;
     }
 
-    // Spread weeks: everyone reads; only Keegan can switch a week between straight up and against the spread.
+    // Spread weeks and lock times: everyone reads; only Keegan can switch a week between straight up and
+    // against the spread, and only his phone saves lock times.
     match /settings/{doc} {
       allow read: if true;
       allow write: if doc == 'spreads' && signedInAs('keegan')
         && request.resource.data.keys().hasOnly(['weeks', 'updatedAt'])
         && request.resource.data.weeks is map;
+      allow create, update: if doc == 'locks' && signedInAs('keegan')
+        && request.resource.data.keys().hasOnly(['games', 'updatedAt'])
+        && request.resource.data.games is map;
     }
 
     // Draft Night: everyone can follow the show; only Keegan's signed-in device runs it.
@@ -108,6 +129,15 @@ service cloud.firestore {
       allow delete: if signedInAs('keegan');
     }
 
+    // One new pick: every earlier pick stays exactly as it was, and the turn moves to whoever is next.
+    function onePickAdded() {
+      let n = resource.data.picks.size();
+      let after = request.resource.data;
+      return after.picks.size() == n + 1
+        && (n == 0 || after.picks[0:n] == resource.data.picks)
+        && (!('turns' in resource.data)
+          || after.turn == (n + 1 < resource.data.turns.size() ? resource.data.turns[n + 1] : ''));
+    }
     // Draft room: everyone reads. Keegan opens, resets and manages it. Whoever is on the clock can add exactly one pick.
     match /draftroom/{doc} {
       allow read: if true;
@@ -115,7 +145,16 @@ service cloud.firestore {
       allow update: if signedInAs('keegan')
         || (resource.data.turn is string && resource.data.turn in roster() && signedInAs(resource.data.turn)
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['picks', 'turn', 'clockAt'])
-            && request.resource.data.picks.size() == resource.data.picks.size() + 1);
+            && onePickAdded());
+    }
+
+    // A copy of the draft after every pick. It has to match the draft room, and nobody can change or delete it.
+    match /draftcopies/{doc} {
+      allow read: if true;
+      allow create: if request.auth != null
+        && exists(/databases/$(database)/documents/links/$(request.auth.uid))
+        && request.resource.data.keys().hasOnly(['picks', 'at'])
+        && request.resource.data.picks == get(/databases/$(database)/documents/draftroom/main).data.picks;
     }
 
     // Games and scores come from games.json on the website, not the database.

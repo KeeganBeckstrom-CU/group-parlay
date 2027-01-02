@@ -442,9 +442,9 @@ function helmet(ab,flip){
   return svg;
 }
 // Bump this whenever index.html changes; open copies of the site notice and reload themselves.
-const APP_VERSION="2027-01-02-pinlock";
+const APP_VERSION="2027-01-02-savepicks";
 const $=id=>document.getElementById(id);
-const S={weeks:{},votes:{},teams:null,uid:null,owner:false,week:null,canVote:true,profiles:{},open:new Set(),ats:{},invites:{},season:null};
+const S={weeks:{},votes:{},teams:null,uid:null,owner:false,week:null,canVote:false,locks:null,profiles:{},open:new Set(),ats:{},invites:{},season:null};
 let db=null,user=null,toastT;
 
 function toast(m){const t=$("toast");t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2200)}
@@ -592,7 +592,7 @@ function renderBoard(){
     const body=el("div","gbody");
     const head=el("div","ghead");
     const ch=el("span","chip");
-    if(g.status==="final"){ch.className="chip final";ch.textContent=res==="tie"?(ats&&g.winner!=="tie"?"Final · Push":"Final · Tie"):"Final"}else if(g.status==="live"){ch.className="chip live";ch.textContent="Live"}else if(g.status==="off"){ch.textContent="Postponed"}else if(lk)ch.textContent="Locked";else{ch.className="chip open";ch.textContent="Voting open"}
+    if(g.status==="final"){ch.className="chip final";ch.textContent=res==="tie"?(ats&&g.winner!=="tie"?"Final · Push":"Final · Tie"):"Final"}else if(g.status==="live"){ch.className="chip live";ch.textContent="Live"}else if(g.status==="off"){ch.textContent="Postponed"}else if(lk)ch.textContent="Locked";else if(!S.canVote)ch.textContent="Loading picks";else{ch.className="chip open";ch.textContent="Voting open"}
     if(t.lead==="tie"&&!res&&g.status!=="live"){ch.className="chip tie";ch.textContent=lk?"Tied":"Tied, break it"}
     head.append(el("span","time",fmtTime(g.kickoff)),ch);body.append(head);
     const vs=el("div","vs");
@@ -805,16 +805,20 @@ async function render(){
 }
 
 function myDoc(){const v=S.votes[S.uid];return v?JSON.parse(JSON.stringify(v)):{name:"",picks:{}}}
-let writing=Promise.resolve();
-function writeMine(body){
-  writing=writing.then(()=>db.doc("votes/"+S.uid).set(body)).catch(e=>{
-    if(e&&e.code==="permission-denied"){toast("That didn't save. Reload the page and try again.")}
+// Saves one game's pick and leaves everything else in the record alone, so a second phone can't undo it.
+function savePick(wk,gid,side){
+  const FV=firebase.firestore.FieldValue,at=new Date().toISOString();
+  const d={picks:{[wk]:{[gid]:side||FV.delete()}},updatedAt:at};
+  if(S.locks)d.last={wk:String(wk),gid}; // names the changed game, so the rules can check its lock time
+  return db.doc("votes/"+S.uid).set(d,{merge:true}).catch(e=>{
+    if(e&&e.code==="permission-denied")toast("That didn't save. The game may have locked. Reload the page to check.");
     else toast("Couldn't save that. Try again in a moment.");
-  });return writing;
+  });
 }
 function vote(gid,side){
   if(!db||!S.authUid){toast("Still connecting. Try again in a second.");return}
-  if(!hasProfile()){openProfile();return}
+  if(!S.canVote){toast("Still loading your picks. Try again in a second.");return}
+  if(!hasProfile()||!claimed(S.uid)){openProfile();return}
   const w=S.weeks["w"+S.week],g=w&&w.games.find(x=>x.id===gid);if(!g||locked(g))return;
   const d=myDoc();d.picks=d.picks||{};const wk=d.picks[S.week]=d.picks[S.week]||{};
   const lim=g.onSlip?dogLimit(S.week):0;
@@ -822,7 +826,7 @@ function vote(gid,side){
   if(lim&&wk[gid]!==side&&dogCount(S.uid,S.week,gid)>=lim){toast("You've used all "+lim+" underdog picks. Drop one to take this team.");return}
   if(wk[gid]===side)delete wk[gid];else wk[gid]=side;
   d.updatedAt=new Date().toISOString();
-  S.votes[S.uid]=d;render();writeMine(d);
+  S.votes[S.uid]=d;render();savePick(S.week,gid,wk[gid]);
 }
 // The crew. Profiles are keyed by these ids; nobody can create others.
 const ROSTER=[["keegan","Keegan"],["brady","Brady"],["cooper","Cooper"],["ashton","Ashton"],["devin","Devin"],["zach","Zach"],["ryan","Ryan"],["will","Will"],["randy","Randy"],["jake","Jake"]];
@@ -843,6 +847,7 @@ function openProfile(){
   $("pf-whowrap").hidden=false;$("pf-pinwrap").hidden=true;$("pf-submit").hidden=true;$("pf-swap").hidden=true;$("pf-usecode").hidden=true;
   $("pf-err").textContent="";$("pf-hint").textContent="";
   const box=$("pf-who");box.replaceChildren();
+  if(!S.canVote){$("pf-hint").textContent="Loading names…";$("profile").hidden=false;return}
   for(const [id,name] of ROSTER){const isClaimed=claimed(id);
     const b=el("button",isClaimed?"claimed":null);b.type="button";b.setAttribute("role","listitem");
     const t=el("span");t.append(el("b",null,name+(id===S.uid?" (you)":"")),el("small",null,isClaimed?"Enter PIN":"Set up PIN"));
@@ -899,11 +904,13 @@ $("pf-form").onsubmit=async e=>{e.preventDefault();err("");
 };
 // First sign-in for a name: bring over picks from that person's old profile(s).
 async function claimProfile(id){
-  const d={name:rosterName(id),picks:{},joinedAt:new Date().toISOString()};delete S.votes[id];
+  const d={name:rosterName(id),picks:{},joinedAt:new Date().toISOString()};
   const olds=Object.entries(S.legacy||{}).filter(([oid,v])=>oid===S.authUid||norm(v.name).split(" ")[0]===id).sort(([a],[b])=>(b===S.authUid)-(a===S.authUid));
   for(const [,v] of olds)for(const [wk,ps] of Object.entries(v.picks||{})){d.picks[wk]=d.picks[wk]||{};for(const [gid,side] of Object.entries(ps||{}))if(!d.picks[wk][gid])d.picks[wk][gid]=side}
   if(pickCount(d))d.updatedAt=new Date().toISOString();
-  S.votes[id]=d;await writeMine(d);
+  // Look at the database itself right before making a record, and never write over one that's there.
+  const ref=db.doc("votes/"+id);
+  S.votes[id]=await db.runTransaction(async tx=>{const s=await tx.get(ref);if(s.exists)return s.data();tx.set(ref,d);return d});
 }
 function renderMe(){
   const box=$("mebox");box.replaceChildren();
@@ -983,6 +990,15 @@ async function fillLive(o){
     }catch(e){}
   }
 }
+// Keegan's signed-in phone keeps each game's lock time in the database, where the rules check it.
+async function saveLocks(){
+  if(S.uid!=="keegan"||!S.locksRead||!gotWeeks)return;
+  const games={};for(const w of Object.values(S.weeks))for(const g of w.games)if(isFinite(g.lockAt))games[g.id]=g.lockAt;
+  const ids=Object.keys(games),old=S.locks||{};
+  if(!ids.length||(ids.length===Object.keys(old).length&&ids.every(k=>old[k]&&old[k].toMillis()===games[k])))return;
+  for(const k of ids)games[k]=firebase.firestore.Timestamp.fromMillis(games[k]);
+  try{await db.doc("settings/locks").set({games,updatedAt:new Date().toISOString()})}catch(e){}
+}
 async function loadGames(){
   try{
     const txt=await fetch("games.json?v="+Date.now(),{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.text()});
@@ -993,7 +1009,7 @@ async function loadGames(){
     await fillLive(o);
     S.weeks=o;S.season=data.season??null;if(!gotWeeks||S.week==null||!S.weeks["w"+S.week])S.week=pickDefaultWeek();gotWeeks=true;
     if(data.updated)$("updnote").textContent="Results last updated "+new Date(data.updated).toLocaleString([], {weekday:"short",hour:"numeric",minute:"2-digit"});
-    render();
+    render();saveLocks();
   }catch(e){if(!gotWeeks)$("loading").textContent="Couldn't load this week's games. Reload the page."}
 }
 function loadTeams(){fetch("teams.json?v="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(t=>{S.teams=t;if(t.through)$("statsnote").textContent="Team stats from ESPN, through "+t.through+".";render()}).catch(()=>{})}
@@ -1014,13 +1030,19 @@ function loadTeams(){fetch("teams.json?v="+Date.now(),{cache:"no-store"}).then(r
   S.authUid=firebase.auth().currentUser.uid;S.uid=null;
   try{const l=await db.doc("links/"+S.authUid).get();if(l.exists&&ROSTER_IDS.has(l.data().pid))S.uid=l.data().pid}catch(e){}
   db.doc("settings/spreads").onSnapshot(d=>{S.ats=(d.exists&&d.data().weeks)||{};render()},()=>{});
+  db.doc("settings/locks").onSnapshot({includeMetadataChanges:true},d=>{if(d.metadata.hasPendingWrites||d.metadata.fromCache)return; // only what the database has accepted
+    S.locks=(d.exists&&d.data().games)||null;if(!S.locksRead){S.locksRead=true;saveLocks()}},()=>{});
   let askedProfile=false;
-  db.collection("votes").onSnapshot(snap=>{const o={},old={};snap.docs.forEach(d=>{(ROSTER_IDS.has(d.id)?o:old)[d.id]=d.data()});
+  // Only a copy straight from the database counts as loaded. Until then every pick button stays off.
+  db.collection("votes").onSnapshot({includeMetadataChanges:true},snap=>{if(snap.metadata.fromCache&&!S.canVote)return;
+    const first=!S.canVote;S.canVote=true;
+    const o={},old={};snap.docs.forEach(d=>{(ROSTER_IDS.has(d.id)?o:old)[d.id]=d.data()});
     // Old picks (from before the roster) show under each person's name until they set a PIN, which saves them for good.
     for(const v of Object.values(old)){const id=norm(v&&v.name).split(" ")[0];if(!ROSTER_IDS.has(id)||(o[id]&&!o[id]._legacy))continue;
       const d=o[id]||(o[id]={name:rosterName(id),picks:{},_legacy:true});
       for(const [wk,ps] of Object.entries(v.picks||{})){d.picks[wk]=d.picks[wk]||{};for(const [gid,side] of Object.entries(ps||{}))if(!d.picks[wk][gid])d.picks[wk][gid]=side}}
     S.votes=o;S.legacy=old;render();
+    if(first&&!$("profile").hidden&&!pfTarget)openProfile();
     if(!askedProfile&&!snap.metadata.fromCache){askedProfile=true;if(!hasProfile())openProfile()}},()=>notice("Lost connection to voting. Reload the page."));
 })();
 </script>
