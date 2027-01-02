@@ -162,6 +162,7 @@ details.scout[open] summary::after{transform:rotate(225deg) translateY(-2px)}
 .crew .who small em{font-style:normal;color:var(--gold)}
 .crew .ct{font-family:var(--num);font-size:20px;line-height:1;text-align:right}
 .crew .ct i{display:block;font-style:normal;font-family:var(--cond);font-weight:700;font-size:10px;letter-spacing:.12em;color:var(--muted);text-transform:uppercase}
+.crew .inv{background:none;border:0;padding:10px 0;margin:-6px 0;color:var(--gold);font-size:12px;text-decoration:underline;text-align:left}
 .crew .none{color:var(--muted);font-size:13px;padding:4px 0 8px}
 .mechip{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18);padding:8px 10px 8px 8px;border-radius:999px;min-width:0}
 .mechip .av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-family:var(--num);font-weight:700;font-size:20px;padding-top:3px;background:var(--red);color:#fff;flex:none}
@@ -183,6 +184,7 @@ details.scout[open] summary::after{transform:rotate(225deg) translateY(-2px)}
 .card .row{display:flex;gap:8px;justify-content:flex-end}
 .card select{font-family:var(--body);font-size:16px;letter-spacing:0;text-transform:none;background:#fffaf0;color:var(--cream-ink);border:1px solid var(--cream-line);border-radius:8px;padding:10px 12px}
 .card .pinin{letter-spacing:.5em;font-family:var(--num);font-size:26px;padding:6px 12px 2px;width:140px}
+.card .codein{letter-spacing:.2em;text-transform:uppercase;font-family:var(--num);font-size:24px;padding:6px 12px 2px;width:200px}
 .card .hint{font-size:12px;color:#6b5f45;margin:-4px 0 0}
 .whos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;max-height:46vh;overflow:auto;padding:2px}
 .whos button{display:flex;align-items:center;gap:10px;text-align:left;background:#fffaf0;border:1px solid var(--cream-line);border-radius:10px;padding:9px 10px;color:var(--cream-ink);min-width:0}
@@ -281,6 +283,7 @@ table.lb{border-collapse:collapse;width:100%;min-width:520px;font-variant-numeri
 .legs li.early .pk{text-decoration:none!important}
 .legs li.early{border-color:rgba(255,255,255,.1)}
 .foot{max-width:1180px;margin:0 auto;padding-block:8px 32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;color:var(--muted);font-size:12px}
+.foot .fun{flex-basis:100%;font-size:13px;padding-bottom:28px}
 .foot button{background:none;border:0;color:var(--muted);text-decoration:underline;padding:0;font-size:12px}
 .mode{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 18px;padding:10px 12px;background:var(--navy-mid);border:1px solid var(--line);border-radius:12px}
 .mode.ats{border-color:var(--gold);box-shadow:inset 4px 0 0 var(--gold)}
@@ -358,7 +361,7 @@ table.lb{border-collapse:collapse;width:100%;min-width:520px;font-variant-numeri
     <div class="slipwrap"><aside class="ticket" id="ticket" aria-label="Group parlay slip"></aside><div class="slipside" id="slipside"></div></div>
   </section>
 </div>
-<footer class="foot"><span id="statsnote">Team stats from ESPN.</span><span id="updnote"></span></footer>
+<footer class="foot"><span id="statsnote">Team stats from ESPN.</span><span id="updnote"></span><span class="fun">For fun between friends. No money is handled here. If you bet, be 21 or older. Help: <a href="tel:18004262537" style="color:inherit;white-space:nowrap">1-800-GAMBLER</a>.</span></footer>
 <div class="toast" id="toast" hidden></div>
 <div class="scrim" id="profile" hidden>
   <div class="card" role="dialog" aria-modal="true" aria-labelledby="pf-title">
@@ -367,12 +370,14 @@ table.lb{border-collapse:collapse;width:100%;min-width:520px;font-variant-numeri
     <form id="pf-form" novalidate>
       <div id="pf-whowrap"><div class="whos" id="pf-who" role="list"></div></div>
       <div id="pf-pinwrap" hidden style="display:flex;flex-direction:column;gap:12px">
+        <label for="pf-code" id="pf-codewrap">Invite code from Keegan<input id="pf-code" class="codein" maxlength="8" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false"></label>
         <label for="pf-pin"><span id="pf-pinlabel">4-digit PIN</span><input id="pf-pin" class="pinin" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="····"></label>
         <label for="pf-pin2" id="pf-pin2wrap">Type it again<input id="pf-pin2" class="pinin" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="····"></label>
       </div>
       <div class="hint" id="pf-hint"></div>
       <div class="err" id="pf-err" aria-live="polite"></div>
       <div class="row"><button class="btn ghost" type="button" id="pf-cancel">Just looking</button><button class="btn" type="submit" id="pf-submit" hidden>Sign in</button></div>
+      <button type="button" class="swap" id="pf-usecode" hidden>I have an invite code</button>
       <button type="button" class="swap" id="pf-swap" hidden>Pick a different name</button>
     </form>
   </div>
@@ -432,9 +437,9 @@ function helmet(ab,flip){
   return svg;
 }
 // Bump this whenever index.html changes; open copies of the site notice and reload themselves.
-const APP_VERSION="2026-11-30-livefinals";
+const APP_VERSION="2027-01-02-pinlock";
 const $=id=>document.getElementById(id);
-const S={weeks:{},votes:{},teams:null,uid:null,owner:false,week:null,canVote:true,profiles:{},open:new Set(),ats:{},season:null};
+const S={weeks:{},votes:{},teams:null,uid:null,owner:false,week:null,canVote:true,profiles:{},open:new Set(),ats:{},invites:{},season:null};
 let db=null,user=null,toastT;
 
 function toast(m){const t=$("toast");t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2200)}
@@ -825,12 +830,12 @@ const validPin=p=>/^[0-9]{4}$/.test(p);
 const pickCount=m=>m&&m.picks?Object.values(m.picks).reduce((t,w)=>t+Object.keys(w||{}).length,0):0;
 const claimed=id=>!!(S.votes[id]&&!S.votes[id]._legacy);
 function members(){return ROSTER.filter(([id])=>S.votes[id]).map(([id])=>[id,S.votes[id]])}
-let pfTarget=null;
+let pfTarget=null,pfNew=false; // pfNew: setting a PIN with an invite code
 function openProfile(){
   pfTarget=null;
   $("pf-title").textContent="Who's voting?";
-  $("pf-sub").textContent="Tap your name. First time? You'll make a 4-digit PIN. After that, you'll enter it to sign in on any device.";
-  $("pf-whowrap").hidden=false;$("pf-pinwrap").hidden=true;$("pf-submit").hidden=true;$("pf-swap").hidden=true;
+  $("pf-sub").textContent="Tap your name. First time? You'll need an invite code from Keegan to make your PIN. After that, your PIN signs you in on any device.";
+  $("pf-whowrap").hidden=false;$("pf-pinwrap").hidden=true;$("pf-submit").hidden=true;$("pf-swap").hidden=true;$("pf-usecode").hidden=true;
   $("pf-err").textContent="";$("pf-hint").textContent="";
   const box=$("pf-who");box.replaceChildren();
   for(const [id,name] of ROSTER){const isClaimed=claimed(id);
@@ -839,40 +844,48 @@ function openProfile(){
     b.append(el("span","av",initial(name)),t);b.onclick=()=>choose(id);box.append(b)}
   $("profile").hidden=false;
 }
-function choose(id){
-  pfTarget=id;const isClaimed=claimed(id);
-  $("pf-title").textContent=isClaimed?"Hey "+rosterName(id):"Welcome, "+rosterName(id);
-  $("pf-sub").textContent=isClaimed?"Enter your 4-digit PIN.":"Make a 4-digit PIN. You'll use it to sign in on your phone, computer or any other device."+(S.votes[id]&&pickCount(S.votes[id])?" Your earlier picks come with you.":"");
-  $("pf-whowrap").hidden=true;$("pf-pinwrap").hidden=false;$("pf-pin2wrap").hidden=isClaimed;
-  $("pf-pinlabel").textContent=isClaimed?"PIN":"New PIN";
-  $("pf-submit").hidden=false;$("pf-submit").textContent=isClaimed?"Sign in":"Create PIN";
-  $("pf-swap").hidden=false;$("pf-err").textContent="";$("pf-pin").value="";$("pf-pin2").value="";
-  $("pf-hint").textContent=isClaimed?"Forgot it? Ask Keegan to reset it.":"Don't share it. Anyone with your PIN can vote as you.";
-  setTimeout(()=>$("pf-pin").focus(),30);
+function choose(id,useCode){
+  pfTarget=id;pfNew=!!useCode||!claimed(id);const fresh=!claimed(id);
+  $("pf-title").textContent=fresh?"Welcome, "+rosterName(id):"Hey "+rosterName(id);
+  $("pf-sub").textContent=!pfNew?"Enter your 4-digit PIN.":"Enter your invite code, then make a 4-digit PIN. You'll use the PIN to sign in on your phone, computer or any other device."+(fresh&&S.votes[id]&&pickCount(S.votes[id])?" Your earlier picks come with you.":"");
+  $("pf-whowrap").hidden=true;$("pf-pinwrap").hidden=false;$("pf-pin2wrap").hidden=$("pf-codewrap").hidden=!pfNew;
+  $("pf-pinlabel").textContent=pfNew?"New PIN":"PIN";
+  $("pf-submit").hidden=false;$("pf-submit").textContent=pfNew?"Create PIN":"Sign in";
+  $("pf-swap").hidden=false;$("pf-usecode").hidden=pfNew;$("pf-err").textContent="";$("pf-pin").value="";$("pf-pin2").value="";$("pf-code").value="";
+  $("pf-hint").textContent=pfNew?"No code? Ask Keegan for one. Don't share your PIN. Anyone with it can vote as you.":"Forgot it? Ask Keegan for a new invite code.";
+  setTimeout(()=>$(pfNew?"pf-code":"pf-pin").focus(),30);
 }
 function closeProfile(){$("profile").hidden=true}
 $("pf-cancel").onclick=closeProfile;
 $("pf-swap").onclick=()=>openProfile();
+$("pf-usecode").onclick=()=>choose(pfTarget,true);
 $("profile").addEventListener("click",e=>{if(e.target.id==="profile")closeProfile()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("profile").hidden)closeProfile()});
 for(const id of ["pf-pin","pf-pin2"])$(id).addEventListener("input",e=>{e.target.value=e.target.value.replace(/\D/g,"").slice(0,4)});
+$("pf-code").addEventListener("input",e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,8)});
 const err=m=>{$("pf-err").textContent=m};
 $("pf-form").onsubmit=async e=>{e.preventDefault();err("");
   if(!pfTarget)return;
   if(!db||!S.authUid){err("Still connecting. Try again in a second.");return}
   const pin=$("pf-pin").value,id=pfTarget;
   if(!validPin(pin)){err("Enter 4 digits.");$("pf-pin").focus();return}
+  const code=$("pf-code").value,denied=x=>x&&x.code==="permission-denied";
+  if(pfNew&&code.length!==8){err("Enter the 8-character invite code.");$("pf-code").focus();return}
+  if(pfNew&&$("pf-pin2").value!==pin){err("Those PINs don't match.");$("pf-pin2").focus();return}
   const btn=$("pf-submit");btn.disabled=true;
   try{
-    if(!claimed(id)){ // first time: create the PIN
-      if($("pf-pin2").value!==pin){err("Those PINs don't match.");$("pf-pin2").focus();return}
-      try{await db.doc("pins/"+id).set({pin})}
-      catch(x){ // someone already set it (or a half-finished setup): fall back to entering it
-        if(x&&x.code==="permission-denied"){}else throw x}
+    if(pfNew){ // set the PIN, which uses up the invite code
+      const b=db.batch();b.set(db.doc("pins/"+id),{pin,code});b.delete(db.doc("invites/"+id));
+      try{await b.commit()}catch(x){if(denied(x)){err("That code didn't work. Codes work once, so ask Keegan for a new one.");$("pf-code").select();return}throw x}
+      pfNew=false; // if the next step fails, the PIN is already set
     }
-    try{await db.doc("links/"+S.authUid).set({pid:id,pin,at:new Date().toISOString()})}
-    catch(x){if(x&&x.code==="permission-denied"){err(claimed(id)?"That PIN doesn't match. Try again.":"That name already has a PIN. Enter it, or ask Keegan to reset it.");$("pf-pin").select();
-      if(!claimed(id)){$("pf-pin2wrap").hidden=true;$("pf-submit").textContent="Sign in"}return}throw x}
+    // Every try is counted before it's checked. The database locks the name after 5 wrong ones.
+    const FV=firebase.firestore.FieldValue;
+    try{await db.doc("tries/"+id).set({n:FV.increment(1),pin,uid:S.authUid,at:FV.serverTimestamp()},{merge:true})}
+    catch(x){if(denied(x)){err("Too many wrong tries, so this name is locked for at least 15 minutes. Keegan can unlock it with a new invite code.");return}throw x}
+    try{await db.doc("links/"+S.authUid).set({pid:id,at:new Date().toISOString()})}
+    catch(x){if(denied(x)){err("That PIN doesn't match. After 5 wrong tries this name locks for a while.");$("pf-pin").select();return}throw x}
+    db.doc("tries/"+id).delete().catch(()=>{});
     S.uid=id;
     if(!claimed(id))await claimProfile(id);
     closeProfile();render();toast("You're in, "+rosterName(id));
@@ -897,6 +910,12 @@ function renderMe(){
   const b=el("button",null,"Switch");b.type="button";b.onclick=()=>openProfile();
   chip.append(el("span","av",initial(name)),who,b);box.append(chip);
 }
+// Keegan's device only: a one-time code that lets someone set their PIN. Making one also unlocks the name.
+async function makeInvite(id){
+  const abc="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",code=[...crypto.getRandomValues(new Uint8Array(8))].map(x=>abc[x&31]).join("");
+  const b=db.batch();b.set(db.doc("invites/"+id),{code});b.delete(db.doc("tries/"+id));
+  try{await b.commit();S.invites[id]=code;renderCrew()}catch(e){toast("Couldn't make a code. Try again.")}
+}
 function renderCrew(){
   const c=$("crew");c.replaceChildren();
   const joined=ROSTER.filter(([id])=>claimed(id)).length;
@@ -906,6 +925,8 @@ function renderCrew(){
   for(const [id,name] of ROSTER){const v=S.votes[id];
     const li=el("li");const av=el("span","av",initial(name));if(!claimed(id))av.style.background="rgba(255,255,255,.15)";
     const who=el("span","who");who.append(el("b",null,name+(id===S.uid?" (you)":"")),el("small",null,claimed(id)?"Signed up":v?"Needs to set a PIN":"Hasn't signed in yet"));
+    if(S.uid==="keegan"&&id!=="keegan"){const c=S.invites[id],b=el("button","inv",c?"Code: "+c:claimed(id)?"New PIN code":"Invite code");b.type="button";b.setAttribute("aria-label",(c?"Copy code "+c:b.textContent)+" for "+name);
+      b.onclick=c?()=>navigator.clipboard.writeText(c).then(()=>toast("Code copied"),()=>toast(c)):()=>makeInvite(id);who.append(b)}
     const lim=dogLimit(S.week);
     const n=lim?(v?Math.min(dogCount(id,S.week),lim):0):v&&v.picks&&v.picks[S.week]?Object.keys(v.picks[S.week]).length:0;
     const ct=el("span","ct",v?n+"/"+(lim||total||"–"):"–");ct.append(el("i",null,lim?"Dogs":"Picks"));
